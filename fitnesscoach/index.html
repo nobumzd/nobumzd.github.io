@@ -269,14 +269,14 @@
         /* ヒーローのタイトルは 12.3cqw（元の大きさ） */
         .hero-copy { margin-top: 36px; }
         .hero-copy h1 { font-size: 12.3cqw; }
-        /* 02〜04の見出しはスマホ版のみ約1.5倍にする（右側の空きが多いため。
-           PC版の級数は元のまま） */
         /* SPでは01の見出しを必ず1行にする：全13文字がコンテンツ幅（88cqw）に
            収まるよう、級数を横幅連動（13文字 × 6.6cqw = 85.8cqw ≦ 88cqw）にし、
            nowrap で折り返し自体を禁止する。PC版は2行のまま変更しない */
         .sec01 h2 { font-size: clamp(16px, 6.6cqw, 62px); white-space: nowrap; }
         .sec01 h2 br { display: none; }
-        .feature h2 { font-size: clamp(31px, 5.13cqw, 62px); }
+        /* 02〜04の見出しも01と同じ級数にそろえる（以前の約1.5倍拡大は廃止。
+           PC版は元々01と同級数のため変更なし） */
+        .feature h2 { font-size: clamp(16px, 6.6cqw, 62px); }
         .hero-rule { margin: 22px 0 18px; }
         .sec01 {
           order: 2;
