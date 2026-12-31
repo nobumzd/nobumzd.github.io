@@ -102,6 +102,8 @@
         letter-spacing: .3em;
         font-size: clamp(11px, 1.67cqw, 20px);
       }
+      .hero-tags a { color: inherit; text-decoration: none; }
+      .hero-tags a:hover, .hero-tags a:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
       .phone-hero {
         position: absolute;
         z-index: 5;
@@ -251,13 +253,13 @@
         .hero-stack { display: flex; flex-direction: column; background: var(--ink); }
         .hero { order: 1; min-height: 0; padding: 22px 6% 40px; }
         .hero .logo-img { margin-left: 0; }
-        /* コピーだけ左右へ少し広げ、タイトルを横幅いっぱいまで大きくする
-           （12.3cqw → 15cqw）。これ以上大きくすると "FitnessCoach" が
-           画面幅を超えて欠けるため、1行に収まる最大級数にしてある。
-           日本語行は字間を詰めて1行に収める */
-        .hero-copy { margin-top: 36px; margin-inline: -3.5%; }
-        .hero-copy h1 { font-size: 15cqw; letter-spacing: -0.03em; }
-        .hero-copy h1 .h1-jp { letter-spacing: -0.07em; }
+        /* ヒーローのタイトルは 12.3cqw（元の大きさ） */
+        .hero-copy { margin-top: 36px; }
+        .hero-copy h1 { font-size: 12.3cqw; }
+        /* 01〜04の見出しはスマホ版のみ約1.5倍にする（右側の空きが多いため。
+           PC版の級数は元のまま） */
+        .sec01 h2 { font-size: clamp(28px, 5cqw, 60px); }
+        .feature h2 { font-size: clamp(31px, 5.13cqw, 62px); }
         .hero-rule { margin: 22px 0 18px; }
         .sec01 {
           order: 2;
@@ -326,7 +328,7 @@
           <div class="hero-copy">
             <h1><span class="h1-en">FitnessCoach</span><br /><span class="h1-jp">美しくなる、私。</span></h1>
             <div class="hero-rule"></div>
-            <div class="hero-tags">TRAIN ・ RECORD ・ IMPROVE</div>
+            <nav class="hero-tags" aria-label="ヒーローナビゲーション"><a href="#top">TOP</a> / <a href="#sec01">ABOUT</a> / <a href="https://nobumzd.github.io/Portfolio/fitnesscoach-privacy.html" target="_blank" rel="noopener">PRIVACY POLICY</a></nav>
           </div>
         </header>
 
