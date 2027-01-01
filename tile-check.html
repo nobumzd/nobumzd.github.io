@@ -38,6 +38,14 @@
       repeating-conic-gradient(#333 0% 25%, #3d3d3d 0% 50%) 0 0 / 24px 24px;
     border-radius: 8px; padding: 8px;
   }
+  #stageInner { position: relative; width: max-content; margin: 0 auto; }
+  #ship {
+    position: absolute; left: 50%; top: 50%;
+    transform: translate(-50%, -50%);
+    image-rendering: pixelated;
+    pointer-events: none;
+    filter: drop-shadow(0 10px 6px rgba(0,0,0,.35));
+  }
   #grid {
     display: grid; gap: 0; line-height: 0;
     width: max-content;
@@ -74,11 +82,22 @@
     </select>
   </label>
   <label><input type="checkbox" id="seams"> つなぎ目に線を表示</label>
+  <label><input type="checkbox" id="shipShow" checked> 中央に自機を表示</label>
+  <label>自機の大きさ
+    <select id="shipSize">
+      <option value="48" selected>48px（ゲーム表示）</option>
+      <option value="96">96px</option>
+      <option value="144">144px</option>
+    </select>
+  </label>
   <span id="info"></span>
 </div>
 
 <div id="stage">
-  <div id="grid"><div class="empty">画像を入れると、繰り返し並べて表示します</div></div>
+  <div id="stageInner">
+    <div id="grid"><div class="empty">画像を入れると、繰り返し並べて表示します</div></div>
+    <img id="ship" src="player-a.png" alt="自機" width="48" height="48">
+  </div>
 </div>
 
 <script>
@@ -162,6 +181,23 @@
   [countSel, sizeSel, seamsChk].forEach(function (el) {
     el.addEventListener('change', render);
   });
+
+  var ship = document.getElementById('ship');
+  var shipShow = document.getElementById('shipShow');
+  var shipSize = document.getElementById('shipSize');
+  function syncShip() {
+    ship.style.display = shipShow.checked ? 'block' : 'none';
+    ship.width = parseInt(shipSize.value, 10);
+    ship.height = parseInt(shipSize.value, 10);
+  }
+  shipShow.addEventListener('change', syncShip);
+  shipSize.addEventListener('change', syncShip);
+  syncShip();
+  var frameB = false;
+  setInterval(function () {
+    frameB = !frameB;
+    ship.src = frameB ? 'player-b.png' : 'player-a.png';
+  }, 160);
 })();
 </script>
 </body>
