@@ -34,6 +34,7 @@
 <div class="toolbar">
   <button id="btnWater" class="active">💧 水ブラシ</button>
   <button id="btnLand">🌲 森ブラシ</button>
+  <button id="btnLock">🔒 森に固定</button>
   <label class="check"><input type="checkbox" id="chkShip"> 中央に自機を表示</label>
   <label class="check"><input type="checkbox" id="chkAnim"> 水アニメーション</label>
 </div>
@@ -53,7 +54,7 @@
     <button id="btnPng">PNGで保存</button>
   </div>
   <textarea id="out" readonly placeholder="ここにマップデータ（JSON）が出ます。全文をコピーして、むぎに送ってください。"></textarea>
-  <p class="note">描いた内容はこのブラウザに自動保存されます。データをむぎに送ってもらえれば、そのままゲームのマップに入れます。</p>
+  <p class="note">描いた内容はこのブラウザに自動保存されます。データをむぎに送ってもらえれば、そのままゲームのマップに入れます。<br>角が余分に出てしまうマスは、「🔒 森に固定」ブラシでなぞると、そのマスは自動で角タイルにならず森のままになります（黄色い印が付きます）。水ブラシか森ブラシでなぞれば固定は外れます。</p>
 </div>
 
 <script id="core">
@@ -127,9 +128,14 @@ function scoreVariant(prof, want, cornerWant) {
   return s;
 }
 
+const ID2BASE = {};
+for (const v of VARIANTS) ID2BASE[v.id] = v.base;
+const DIAG_FAMILY = { diagBR: 1, diagBL: 1, diagTR: 1, inlet: 1 };
+
 // grid: rows配列、各行は 0=森 / 1=水 の配列。範囲外は森として扱う。
+// locks: 1のセルは自動の角タイルを付けず、常に森のままにする。
 // 戻り値: 各セルに割り当てたバリエーションidの2次元配列。
-function resolveMap(grid) {
+function resolveMap(grid, locks) {
   const rows = grid.length, cols = grid[0].length;
   const at = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows) ? 0 : grid[y][x];
   const out = [];
@@ -165,6 +171,7 @@ function resolveMap(grid) {
         }
         rowOut.push(best.id);
       } else {
+        if (locks && locks[y][x]) { rowOut.push('grass'); continue; }
         // 森セル：水が隣り合う2方向だけにある「内側の角」だけ斜めタイルにする
         const wcount = ['N','S','W','E'].filter(d => want[d]).length;
         const pairs = [['N','E','NE'], ['E','S','SE'], ['S','W','SW'], ['W','N','NW']];
@@ -191,6 +198,21 @@ function resolveMap(grid) {
     }
     out.push(rowOut);
   }
+  // 角の二重化を防ぐ：森セルの斜めタイルの上下左右に、すでに斜め系の水タイルがある場合は森に戻す
+  for (let y = 0; y < rows; y++) {
+    for (let x = 0; x < cols; x++) {
+      if (grid[y][x] !== 0) continue;
+      if (!DIAG_FAMILY[ID2BASE[out[y][x]]]) continue;
+      let doubled = false;
+      for (const d of Object.keys(DIRS)) {
+        const [dx, dy] = DIRS[d];
+        const nx = x + dx, ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
+        if (grid[ny][nx] === 1 && DIAG_FAMILY[ID2BASE[out[ny][nx]]]) { doubled = true; break; }
+      }
+      if (doubled) out[y][x] = 'grass';
+    }
+  }
   return out;
 }
 </script>
@@ -206,6 +228,7 @@ const TILE_FILES = {
 };
 const COLS = 10, TS = 60;
 let grid = [];
+let lockGrid = [];
 let brush = 1;
 let resolved = [];
 const LS_KEY = 'bitbreaker-map-editor-v1';
@@ -257,7 +280,7 @@ let animFrame = 0;
 
 function redraw() {
   if (!imagesReady) return;
-  resolved = resolveMap(grid);
+  resolved = resolveMap(grid, lockGrid);
   canvas.height = grid.length * TS;
   for (let y = 0; y < grid.length; y++) {
     for (let x = 0; x < COLS; x++) {
@@ -279,6 +302,18 @@ function redraw() {
   ctx.moveTo(canvas.width - TS, 0); ctx.lineTo(canvas.width - TS, canvas.height);
   ctx.stroke();
   ctx.setLineDash([]);
+  // 森に固定したマスには印を付ける
+  ctx.strokeStyle = 'rgba(255,240,150,0.6)';
+  ctx.lineWidth = 2;
+  ctx.fillStyle = 'rgba(255,240,150,0.85)';
+  for (let y = 0; y < grid.length; y++) {
+    for (let x = 0; x < COLS; x++) {
+      if (lockGrid[y] && lockGrid[y][x]) {
+        ctx.strokeRect(x * TS + 3, y * TS + 3, TS - 6, TS - 6);
+        ctx.fillRect(x * TS + 6, y * TS + 6, 7, 7);
+      }
+    }
+  }
   if (document.getElementById('chkShip').checked) drawShip();
 }
 function drawShip() {
@@ -298,17 +333,26 @@ setInterval(() => {
 }, 450);
 
 // ===== 編集 =====
-function saveLS() { try { localStorage.setItem(LS_KEY, JSON.stringify(grid)); } catch (e) {} }
+function saveLS() { try { localStorage.setItem(LS_KEY, JSON.stringify({ g: grid, l: lockGrid })); } catch (e) {} }
 function loadLS() {
   try {
     const s = localStorage.getItem(LS_KEY);
     if (s) {
-      const g = JSON.parse(s);
-      if (Array.isArray(g) && g.length) {
-        if (g[0].length === COLS) return g;
+      const parsed = JSON.parse(s);
+      let g = null, l = null;
+      if (Array.isArray(parsed)) { g = parsed; }
+      else if (parsed && Array.isArray(parsed.g)) { g = parsed.g; l = parsed.l; }
+      if (g && g.length) {
         if (g[0].length === 8) {
           // 旧8マス版は左右に1マスずつ森を足して10マスへ移行
-          return g.map(row => [0].concat(row, [0]));
+          g = g.map(row => [0].concat(row, [0]));
+          l = null;
+        }
+        if (g[0].length === COLS) {
+          if (!l || !l.length || l[0].length !== COLS || l.length !== g.length) {
+            l = g.map(() => Array(COLS).fill(0));
+          }
+          return { g, l };
         }
       }
     }
@@ -327,28 +371,47 @@ function cellFromEvent(ev) {
 function paintAt(ev) {
   const [x, y] = cellFromEvent(ev);
   if (x < 0 || y < 0 || x >= COLS || y >= grid.length) return;
-  if (grid[y][x] !== brush) { grid[y][x] = brush; saveLS(); redraw(); }
+  const wantCell = brush === 1 ? 1 : 0;
+  const wantLock = brush === 2 ? 1 : 0;
+  if (grid[y][x] !== wantCell || lockGrid[y][x] !== wantLock) {
+    grid[y][x] = wantCell; lockGrid[y][x] = wantLock; saveLS(); redraw();
+  }
 }
 canvas.addEventListener('pointerdown', ev => { painting = true; canvas.setPointerCapture(ev.pointerId); paintAt(ev); ev.preventDefault(); });
 canvas.addEventListener('pointermove', ev => { if (painting) paintAt(ev); });
 canvas.addEventListener('pointerup', () => { painting = false; });
 canvas.addEventListener('pointercancel', () => { painting = false; });
 
-const btnWater = document.getElementById('btnWater'), btnLand = document.getElementById('btnLand');
-btnWater.onclick = () => { brush = 1; btnWater.classList.add('active'); btnLand.classList.remove('active'); };
-btnLand.onclick = () => { brush = 0; btnLand.classList.add('active'); btnWater.classList.remove('active'); };
+const btnWater = document.getElementById('btnWater'), btnLand = document.getElementById('btnLand'), btnLock = document.getElementById('btnLock');
+function setBrush(b) {
+  brush = b;
+  btnWater.classList.toggle('active', b === 1);
+  btnLand.classList.toggle('active', b === 0);
+  btnLock.classList.toggle('active', b === 2);
+}
+btnWater.onclick = () => setBrush(1);
+btnLand.onclick = () => setBrush(0);
+btnLock.onclick = () => setBrush(2);
 document.getElementById('chkShip').onchange = redraw;
 document.getElementById('chkAnim').onchange = redraw;
 
-document.getElementById('btnAddTop').onclick = () => { grid = blankGrid(10).concat(grid); saveLS(); redraw(); };
-document.getElementById('btnAddBottom').onclick = () => { grid = grid.concat(blankGrid(10)); saveLS(); redraw(); };
-document.getElementById('btnDelBottom').onclick = () => {
-  if (grid.length > 20) { grid = grid.slice(0, grid.length - 10); saveLS(); redraw(); }
+document.getElementById('btnAddTop').onclick = () => {
+  grid = blankGrid(10).concat(grid); lockGrid = blankGrid(10).concat(lockGrid); saveLS(); redraw();
 };
-document.getElementById('btnClear').onclick = () => { grid = blankGrid(grid.length); saveLS(); redraw(); };
+document.getElementById('btnAddBottom').onclick = () => {
+  grid = grid.concat(blankGrid(10)); lockGrid = lockGrid.concat(blankGrid(10)); saveLS(); redraw();
+};
+document.getElementById('btnDelBottom').onclick = () => {
+  if (grid.length > 20) {
+    grid = grid.slice(0, grid.length - 10); lockGrid = lockGrid.slice(0, lockGrid.length - 10); saveLS(); redraw();
+  }
+};
+document.getElementById('btnClear').onclick = () => {
+  grid = blankGrid(grid.length); lockGrid = blankGrid(lockGrid.length); saveLS(); redraw();
+};
 
 document.getElementById('btnExport').onclick = () => {
-  const data = { app: 'bitbreaker-map', version: 1, cols: COLS, rows: grid.length, visibleCols: 8, marginCols: 1, tiles: resolveMap(grid) };
+  const data = { app: 'bitbreaker-map', version: 1, cols: COLS, rows: grid.length, visibleCols: 8, marginCols: 1, tiles: resolveMap(grid, lockGrid) };
   document.getElementById('out').value = JSON.stringify(data);
   document.getElementById('out').select();
 };
@@ -360,7 +423,11 @@ document.getElementById('btnPng').onclick = () => {
   a.click();
 };
 
-grid = loadLS() || blankGrid(60);
+{
+  const saved = loadLS();
+  if (saved) { grid = saved.g; lockGrid = saved.l; }
+  else { grid = blankGrid(60); lockGrid = blankGrid(60); }
+}
 loadImages(() => { imagesReady = true; buildVariantCanvases(); redraw(); });
 </script>
 </body>
