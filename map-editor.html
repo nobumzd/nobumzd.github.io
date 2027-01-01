@@ -29,7 +29,7 @@
 </head>
 <body>
 <h1>BitBreaker マップエディタ</h1>
-<p class="lead">森（草原）が基本です。「水」ブラシで水の場所をなぞると、周囲3×3のつながりを見て、岸・斜め・一本川のタイルを自動で割り当てます（オートタイル）。上がステージの始まり、下がボス側です。</p>
+<p class="lead">森（草原）が基本です。「水」ブラシで水の場所をなぞると、周囲3×3のつながりを見て、岸・斜め・一本川のタイルを自動で割り当てます（オートタイル）。上がステージの始まり、下がボス側です。横は10マスあり、実際にゲーム画面に出るのは中央の8マスです。左右の暗い1マス分は画面外のはみ出しで、川を画面の端から流し込んだり、端に岸を作ったりするための余白です。</p>
 
 <div class="toolbar">
   <button id="btnWater" class="active">💧 水ブラシ</button>
@@ -44,7 +44,7 @@
   <button id="btnClear">全部 森に戻す</button>
 </div>
 
-<div class="wrap"><canvas id="map" width="480" height="600"></canvas></div>
+<div class="wrap"><canvas id="map" width="600" height="600"></canvas></div>
 
 <div class="sec">
   <h2>ゲームに入れる</h2>
@@ -141,22 +141,26 @@ function resolveMap(grid) {
         const [dx, dy] = DIRS[d];
         want[d] = at(x + dx, y + dy) === 1;
       }
+      const cwCount = ['N','S','W','E'].filter(d => want[d]).length;
       for (const k of Object.keys(CORNERS)) {
         const [dx, dy, d1, d2] = CORNERS[k];
         const diagWater = at(x + dx, y + dy) === 1;
         if (want[d1] && want[d2]) {
           // 両側が水：角も水でつながっているか
           cornerWant[k] = diagWater;
-        } else if (!want[d1] && !want[d2] && diagWater) {
-          // 両側は陸だが斜めだけ水（外側の角）：角は水寄りがよい
+        } else if (!want[d1] && !want[d2] && diagWater && cwCount >= 2) {
+          // 両側は陸だが斜めだけ水（外側の角）：大きな水域の一部なら角は水寄りがよい
           cornerWant[k] = true;
         }
       }
       if (grid[y][x] === 1) {
+        if (cwCount === 0) { rowOut.push('pond'); continue; }
         let best = null, bs = 1e9;
         for (const v of VARIANTS) {
           if (v.base === 'grass') continue;
-          const s = scoreVariant(v.prof, want, cornerWant);
+          let s = scoreVariant(v.prof, want, cornerWant);
+          // 行き止まり・細い先端では、砂の斜めタイルが浮いて見えるので避ける
+          if (cwCount === 1 && (v.base === 'diagBR' || v.base === 'diagBL' || v.base === 'diagTR')) s += 1.2;
           if (s < bs) { bs = s; best = v; }
         }
         rowOut.push(best.id);
@@ -200,7 +204,7 @@ const TILE_FILES = {
   diagBR:'tile-diag-br.png', diagBL:'tile-diag-bl.png', diagTR:'tile-diag-tr.png',
   inlet:'tile-inlet.png', riverV:'tile-river-v.png', riverH:'tile-river-h.png', pond:'tile-pond.png',
 };
-const COLS = 8, TS = 60;
+const COLS = 10, TS = 60;
 let grid = [];
 let brush = 1;
 let resolved = [];
@@ -263,6 +267,18 @@ function redraw() {
       if (cv) ctx.drawImage(cv, x * TS, y * TS);
     }
   }
+  // 左右1マスは画面外（はみ出し）として暗くし、画面の境目に線を引く
+  ctx.fillStyle = 'rgba(4,10,18,0.42)';
+  ctx.fillRect(0, 0, TS, canvas.height);
+  ctx.fillRect(canvas.width - TS, 0, TS, canvas.height);
+  ctx.strokeStyle = 'rgba(255,255,120,0.65)';
+  ctx.lineWidth = 2;
+  ctx.setLineDash([8, 6]);
+  ctx.beginPath();
+  ctx.moveTo(TS, 0); ctx.lineTo(TS, canvas.height);
+  ctx.moveTo(canvas.width - TS, 0); ctx.lineTo(canvas.width - TS, canvas.height);
+  ctx.stroke();
+  ctx.setLineDash([]);
   if (document.getElementById('chkShip').checked) drawShip();
 }
 function drawShip() {
@@ -286,7 +302,16 @@ function saveLS() { try { localStorage.setItem(LS_KEY, JSON.stringify(grid)); } 
 function loadLS() {
   try {
     const s = localStorage.getItem(LS_KEY);
-    if (s) { const g = JSON.parse(s); if (Array.isArray(g) && g.length && g[0].length === COLS) return g; }
+    if (s) {
+      const g = JSON.parse(s);
+      if (Array.isArray(g) && g.length) {
+        if (g[0].length === COLS) return g;
+        if (g[0].length === 8) {
+          // 旧8マス版は左右に1マスずつ森を足して10マスへ移行
+          return g.map(row => [0].concat(row, [0]));
+        }
+      }
+    }
   } catch (e) {}
   return null;
 }
@@ -323,7 +348,7 @@ document.getElementById('btnDelBottom').onclick = () => {
 document.getElementById('btnClear').onclick = () => { grid = blankGrid(grid.length); saveLS(); redraw(); };
 
 document.getElementById('btnExport').onclick = () => {
-  const data = { app: 'bitbreaker-map', version: 1, cols: COLS, rows: grid.length, tiles: resolveMap(grid) };
+  const data = { app: 'bitbreaker-map', version: 1, cols: COLS, rows: grid.length, visibleCols: 8, marginCols: 1, tiles: resolveMap(grid) };
   document.getElementById('out').value = JSON.stringify(data);
   document.getElementById('out').select();
 };
