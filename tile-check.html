@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タイルパターン確認ツール</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 16px;
+    font-family: sans-serif;
+    background: #1c1c22; color: #eee;
+  }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  #drop {
+    border: 2px dashed #666; border-radius: 12px;
+    padding: 28px 16px; text-align: center;
+    color: #bbb; background: #24242c;
+    transition: background .15s, border-color .15s;
+    cursor: pointer;
+  }
+  #drop.over { border-color: #7cc4ff; background: #2a3442; color: #fff; }
+  #drop p { margin: 4px 0; font-size: 14px; }
+  .controls {
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center;
+    margin: 14px 0;
+  }
+  .controls label { font-size: 14px; }
+  select, button {
+    font-size: 14px; padding: 6px 10px; border-radius: 6px;
+    border: 1px solid #555; background: #2c2c34; color: #eee;
+  }
+  button { cursor: pointer; }
+  #info { font-size: 13px; color: #aaa; }
+  #stage {
+    overflow: auto; max-width: 100%;
+    background:
+      repeating-conic-gradient(#333 0% 25%, #3d3d3d 0% 50%) 0 0 / 24px 24px;
+    border-radius: 8px; padding: 8px;
+  }
+  #grid {
+    display: grid; gap: 0; line-height: 0;
+    width: max-content;
+  }
+  #grid img { display: block; image-rendering: pixelated; }
+  #grid.seams img { outline: 1px solid rgba(255, 60, 60, .55); outline-offset: -1px; }
+  .empty { color: #888; font-size: 14px; padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<h1>タイルパターン確認ツール</h1>
+
+<div id="drop" tabindex="0">
+  <p><strong>ここに画像をドラッグ＆ドロップ</strong></p>
+  <p>貼り付け（Ctrl+V / ⌘V）でも読み込めます</p>
+  <p>クリックでファイル選択</p>
+  <input type="file" id="file" accept="image/*" hidden>
+</div>
+
+<div class="controls">
+  <label>並べる数
+    <select id="count">
+      <option value="3">3 × 3</option>
+      <option value="5">5 × 5</option>
+      <option value="9" selected>9 × 9</option>
+    </select>
+  </label>
+  <label>1枚の表示幅
+    <select id="size">
+      <option value="60">60px</option>
+      <option value="120" selected>120px</option>
+      <option value="240">240px</option>
+      <option value="0">原寸</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="seams"> つなぎ目に線を表示</label>
+  <span id="info"></span>
+</div>
+
+<div id="stage">
+  <div id="grid"><div class="empty">画像を入れると、繰り返し並べて表示します</div></div>
+</div>
+
+<script>
+(function () {
+  var drop = document.getElementById('drop');
+  var fileInput = document.getElementById('file');
+  var grid = document.getElementById('grid');
+  var countSel = document.getElementById('count');
+  var sizeSel = document.getElementById('size');
+  var seamsChk = document.getElementById('seams');
+  var info = document.getElementById('info');
+  var currentURL = null;
+  var naturalW = 0, naturalH = 0;
+
+  function render() {
+    if (!currentURL) return;
+    var n = parseInt(countSel.value, 10);
+    var w = parseInt(sizeSel.value, 10);
+    grid.innerHTML = '';
+    grid.style.gridTemplateColumns = 'repeat(' + n + ', max-content)';
+    grid.classList.toggle('seams', seamsChk.checked);
+    for (var i = 0; i < n * n; i++) {
+      var img = document.createElement('img');
+      img.src = currentURL;
+      img.alt = '';
+      if (w > 0) {
+        img.style.width = w + 'px';
+        img.style.height = 'auto';
+      }
+      grid.appendChild(img);
+    }
+    info.textContent = '元の画像: ' + naturalW + ' × ' + naturalH + ' px';
+  }
+
+  function loadFile(file) {
+    if (!file || !/^image\//.test(file.type)) return;
+    if (currentURL) URL.revokeObjectURL(currentURL);
+    currentURL = URL.createObjectURL(file);
+    var probe = new Image();
+    probe.onload = function () {
+      naturalW = probe.naturalWidth;
+      naturalH = probe.naturalHeight;
+      render();
+    };
+    probe.src = currentURL;
+  }
+
+  drop.addEventListener('click', function () { fileInput.click(); });
+  fileInput.addEventListener('change', function () {
+    if (fileInput.files[0]) loadFile(fileInput.files[0]);
+  });
+
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) {
+      e.preventDefault();
+      drop.classList.add('over');
+    });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    drop.addEventListener(ev, function (e) {
+      e.preventDefault();
+      drop.classList.remove('over');
+    });
+  });
+  drop.addEventListener('drop', function (e) {
+    var f = e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f) loadFile(f);
+  });
+
+  document.addEventListener('paste', function (e) {
+    var items = e.clipboardData && e.clipboardData.items;
+    if (!items) return;
+    for (var i = 0; i < items.length; i++) {
+      if (/^image\//.test(items[i].type)) {
+        loadFile(items[i].getAsFile());
+        break;
+      }
+    }
+  });
+
+  [countSel, sizeSel, seamsChk].forEach(function (el) {
+    el.addEventListener('change', render);
+  });
+})();
+</script>
+</body>
+</html>
