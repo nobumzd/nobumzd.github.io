@@ -13,10 +13,18 @@
   .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; align-items: center; }
   button { font-size: 14px; padding: 9px 14px; border-radius: 8px; border: 1px solid #3d5a76;
            background: #22374d; color: #e8eef4; cursor: pointer; }
-  button.active { background: #2f6db3; border-color: #2f6db3; color: #fff; }
   button:active { opacity: .75; }
   .check { font-size: 13px; color: #cfe0ef; display: inline-flex; align-items: center; gap: 5px;
            background: #22374d; border: 1px solid #3d5a76; border-radius: 8px; padding: 8px 10px; cursor: pointer; }
+  .palette { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .pal { width: 76px; padding: 5px 0 4px; text-align: center; border: 2px solid #3d5a76; border-radius: 8px;
+         background: #22374d; cursor: pointer; }
+  .pal img { width: 60px; height: 60px; image-rendering: pixelated; display: block; margin: 0 auto; }
+  .pal span { font-size: 11px; color: #cfe0ef; display: block; margin-top: 3px; }
+  .pal.sel { border-color: #ffd94d; background: #2f4d6e; }
+  .cur { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .cur img { width: 60px; height: 60px; image-rendering: pixelated; border: 2px solid #ffd94d; border-radius: 8px; }
+  .cur .lbl { font-size: 13px; color: #cfe0ef; }
   .wrap { overflow-y: auto; max-height: 72vh; border: 1px solid #3d5a76; border-radius: 8px;
           background: #0a141f; width: fit-content; max-width: 100%; }
   canvas#map { display: block; touch-action: none; image-rendering: pixelated; }
@@ -29,12 +37,22 @@
 </head>
 <body>
 <h1>BitBreaker マップエディタ</h1>
-<p class="lead">森（草原）が基本です。「水」ブラシで水の場所をなぞると、周囲3×3のつながりを見て、岸・斜め・一本川のタイルを自動で割り当てます（オートタイル）。上がステージの始まり、下がボス側です。横は10マスあり、実際にゲーム画面に出るのは中央の8マスです。左右の暗い1マス分は画面外のはみ出しで、川を画面の端から流し込んだり、端に岸を作ったりするための余白です。</p>
+<p class="lead">タイルをそのまま置く手動式のエディタです。自動で水際は出しません。水は基本「水」タイル（sp-7）で塗り、一本川・岸・角はパレットから選んで置いてください。「回転」と「左右反転」で、角タイルを全方向に向けられます。上がステージの始まり、下がボス側です。横は10マスあり、実際にゲーム画面に出るのは中央の8マスです。左右の暗い1マス分は画面外のはみ出しです。</p>
+
+<div class="palette" id="palette"></div>
+
+<div class="cur">
+  <img id="curImg" alt="">
+  <div>
+    <div class="lbl" id="curLbl">選択中：水</div>
+    <div class="toolbar" style="margin:6px 0 0;">
+      <button id="btnRot">↻ 回転</button>
+      <button id="btnFlip">⇋ 左右反転</button>
+    </div>
+  </div>
+</div>
 
 <div class="toolbar">
-  <button id="btnWater" class="active">💧 水ブラシ</button>
-  <button id="btnLand">🌲 森ブラシ</button>
-  <button id="btnLock">🔒 森に固定</button>
   <label class="check"><input type="checkbox" id="chkShip"> 中央に自機を表示</label>
   <label class="check"><input type="checkbox" id="chkAnim"> 水アニメーション</label>
 </div>
@@ -54,168 +72,8 @@
     <button id="btnPng">PNGで保存</button>
   </div>
   <textarea id="out" readonly placeholder="ここにマップデータ（JSON）が出ます。全文をコピーして、むぎに送ってください。"></textarea>
-  <p class="note">描いた内容はこのブラウザに自動保存されます。データをむぎに送ってもらえれば、そのままゲームのマップに入れます。<br>角が余分に出てしまうマスは、「🔒 森に固定」ブラシでなぞると、そのマスは自動で角タイルにならず森のままになります（黄色い印が付きます）。水ブラシか森ブラシでなぞれば固定は外れます。</p>
+  <p class="note">置いた内容はこのブラウザに自動保存されます。データをむぎに送ってもらえれば、そのままゲームのマップに入れます。</p>
 </div>
-
-<script id="core">
-"use strict";
-// ===== タイルの実測プロファイル（各辺・各角の「水の割合」0..1）=====
-const PROFILES = {
-  grass:  { e:{N:0,S:0,W:0,E:0},       c:{NW:0,NE:0,SW:0,SE:0},          t:0 },
-  water:  { e:{N:.90,S:1,W:1,E:.97},   c:{NW:.94,NE:.89,SW:.97,SE:.94},  t:.94 },
-  shoreR: { e:{N:.82,S:.97,W:1,E:.02}, c:{NW:.94,NE:.51,SW:.97,SE:.56},  t:.86 },
-  shoreL: { e:{N:.82,S:.92,W:0,E:.97}, c:{NW:.41,NE:.89,SW:.43,SE:.94},  t:.81 },
-  shoreT: { e:{N:0,S:1,W:.83,E:.88},   c:{NW:.21,NE:.25,SW:.97,SE:.94},  t:.76 },
-  shoreB: { e:{N:.90,S:0,W:.88,E:.85}, c:{NW:.94,NE:.89,SW:.27,SE:.28},  t:.81 },
-  diagBR: { e:{N:0,S:.88,W:0,E:.87},   c:{NW:0,NE:.08,SW:.19,SE:.96},    t:.32 },
-  diagBL: { e:{N:0,S:.93,W:.85,E:0},   c:{NW:.14,NE:0,SW:1,SE:.30},       t:.40 },
-  diagTR: { e:{N:.93,S:.02,W:0,E:.92}, c:{NW:.25,NE:.96,SW:0,SE:.18},    t:.42 },
-  inlet:  { e:{N:1,S:0,W:.97,E:.07},   c:{NW:.99,NE:.57,SW:.60,SE:0},    t:.60 },
-  riverV: { e:{N:.73,S:.88,W:0,E:.02}, c:{NW:.41,NE:.51,SW:.43,SE:.56},  t:.74 },
-  riverH: { e:{N:0,S:0,W:.72,E:.77},   c:{NW:.21,NE:.25,SW:.27,SE:.28},  t:.63 },
-  pond:   { e:{N:0,S:0,W:0,E:0},       c:{NW:.10,NE:.15,SW:.16,SE:.17},  t:.51 },
-};
-// 変形で辺・角のプロファイルを入れ替える
-function permProfile(p, tr) {
-  const e = p.e, c = p.c;
-  switch (tr) {
-    case 'id':   return p;
-    case 'fv':   return { e:{N:e.S,S:e.N,W:e.W,E:e.E}, c:{NW:c.SW,NE:c.SE,SW:c.NW,SE:c.NE}, t:p.t };
-    case 'fh':   return { e:{N:e.N,S:e.S,W:e.E,E:e.W}, c:{NW:c.NE,NE:c.NW,SW:c.SE,SE:c.SW}, t:p.t };
-    case 'r180': return { e:{N:e.S,S:e.N,W:e.E,E:e.W}, c:{NW:c.SE,NE:c.SW,SW:c.NE,SE:c.NW}, t:p.t };
-    case 'r90':  return { e:{N:e.W,E:e.N,S:e.E,W:e.S}, c:{NW:c.SW,NE:c.NW,SE:c.NE,SW:c.SE}, t:p.t };
-    case 'r270': return { e:{N:e.E,E:e.S,S:e.W,W:e.N}, c:{NW:c.NE,NE:c.SE,SE:c.SW,SW:c.NW}, t:p.t };
-  }
-  return p;
-}
-const BASE_TRANSFORMS = {
-  grass:['id'], water:['id'],
-  shoreR:['id'], shoreL:['id'], shoreT:['id'], shoreB:['id'],
-  diagBR:['id','fv','fh','r180','r90','r270'],
-  diagBL:['id','fv','fh','r180','r90','r270'],
-  diagTR:['id','fv','fh','r180','r90','r270'],
-  inlet:['id','fv','fh','r180','r90','r270'],
-  riverV:['id'], riverH:['id','fv'], pond:['id'],
-};
-// 全バリエーション（重複プロファイルは除く）
-const VARIANTS = [];
-{
-  const seen = new Set();
-  for (const base of Object.keys(BASE_TRANSFORMS)) {
-    for (const tr of BASE_TRANSFORMS[base]) {
-      const prof = permProfile(PROFILES[base], tr);
-      const sig = [prof.e.N,prof.e.S,prof.e.W,prof.e.E,prof.c.NW,prof.c.NE,prof.c.SW,prof.c.SE].join(',');
-      if (seen.has(sig)) continue;
-      seen.add(sig);
-      VARIANTS.push({ id: base + (tr === 'id' ? '' : '@' + tr), base, tr, prof });
-    }
-  }
-}
-const DIRS = { N:[0,-1], S:[0,1], W:[-1,0], E:[1,0] };
-const CORNERS = { NW:[-1,-1,'N','W'], NE:[1,-1,'N','E'], SW:[-1,1,'S','W'], SE:[1,1,'S','E'] };
-
-function scoreVariant(prof, want, cornerWant) {
-  let s = 0;
-  for (const d of ['N','S','W','E']) {
-    const f = prof.e[d];
-    s += want[d] ? (1 - f) * 2 : f * 2;
-  }
-  for (const k of Object.keys(CORNERS)) {
-    if (!(k in cornerWant)) continue;
-    const f = prof.c[k];
-    s += cornerWant[k] ? (1 - f) * 1.5 : f * 1.5;
-  }
-  return s;
-}
-
-const ID2BASE = {};
-for (const v of VARIANTS) ID2BASE[v.id] = v.base;
-const DIAG_FAMILY = { diagBR: 1, diagBL: 1, diagTR: 1, inlet: 1 };
-
-// grid: rows配列、各行は 0=森 / 1=水 の配列。範囲外は森として扱う。
-// locks: 1のセルは自動の角タイルを付けず、常に森のままにする。
-// 戻り値: 各セルに割り当てたバリエーションidの2次元配列。
-function resolveMap(grid, locks) {
-  const rows = grid.length, cols = grid[0].length;
-  const at = (x, y) => (x < 0 || y < 0 || x >= cols || y >= rows) ? 0 : grid[y][x];
-  const out = [];
-  for (let y = 0; y < rows; y++) {
-    const rowOut = [];
-    for (let x = 0; x < cols; x++) {
-      const want = {}, cornerWant = {};
-      for (const d of Object.keys(DIRS)) {
-        const [dx, dy] = DIRS[d];
-        want[d] = at(x + dx, y + dy) === 1;
-      }
-      const cwCount = ['N','S','W','E'].filter(d => want[d]).length;
-      for (const k of Object.keys(CORNERS)) {
-        const [dx, dy, d1, d2] = CORNERS[k];
-        const diagWater = at(x + dx, y + dy) === 1;
-        if (want[d1] && want[d2]) {
-          // 両側が水：角も水でつながっているか
-          cornerWant[k] = diagWater;
-        } else if (!want[d1] && !want[d2] && diagWater && cwCount >= 2) {
-          // 両側は陸だが斜めだけ水（外側の角）：大きな水域の一部なら角は水寄りがよい
-          cornerWant[k] = true;
-        }
-      }
-      if (grid[y][x] === 1) {
-        if (cwCount === 0) { rowOut.push('pond'); continue; }
-        let best = null, bs = 1e9;
-        for (const v of VARIANTS) {
-          if (v.base === 'grass') continue;
-          let s = scoreVariant(v.prof, want, cornerWant);
-          // 行き止まり・細い先端では、砂の斜めタイルが浮いて見えるので避ける
-          if (cwCount === 1 && (v.base === 'diagBR' || v.base === 'diagBL' || v.base === 'diagTR')) s += 1.2;
-          if (s < bs) { bs = s; best = v; }
-        }
-        rowOut.push(best.id);
-      } else {
-        if (locks && locks[y][x]) { rowOut.push('grass'); continue; }
-        // 森セル：水が隣り合う2方向だけにある「内側の角」だけ斜めタイルにする
-        const wcount = ['N','S','W','E'].filter(d => want[d]).length;
-        const pairs = [['N','E','NE'], ['E','S','SE'], ['S','W','SW'], ['W','N','NW']];
-        let inner = null;
-        if (wcount === 2) {
-          for (const [d1, d2, ck] of pairs) {
-            const [dx, dy] = CORNERS[ck];
-            if (want[d1] && want[d2] && at(x + dx, y + dy) === 1) { inner = ck; break; }
-          }
-        }
-        if (inner) {
-          const cw = {}; cw[inner] = true;
-          let best = null, bs = 1e9;
-          for (const v of VARIANTS) {
-            if (v.prof.t < 0.25 || v.prof.t > 0.68) continue;
-            const s = scoreVariant(v.prof, want, cw);
-            if (s < bs) { bs = s; best = v; }
-          }
-          rowOut.push(best ? best.id : 'grass');
-        } else {
-          rowOut.push('grass');
-        }
-      }
-    }
-    out.push(rowOut);
-  }
-  // 角の二重化を防ぐ：森セルの斜めタイルの上下左右に、すでに斜め系の水タイルがある場合は森に戻す
-  for (let y = 0; y < rows; y++) {
-    for (let x = 0; x < cols; x++) {
-      if (grid[y][x] !== 0) continue;
-      if (!DIAG_FAMILY[ID2BASE[out[y][x]]]) continue;
-      let doubled = false;
-      for (const d of Object.keys(DIRS)) {
-        const [dx, dy] = DIRS[d];
-        const nx = x + dx, ny = y + dy;
-        if (nx < 0 || ny < 0 || nx >= cols || ny >= rows) continue;
-        if (grid[ny][nx] === 1 && DIAG_FAMILY[ID2BASE[out[ny][nx]]]) { doubled = true; break; }
-      }
-      if (doubled) out[y][x] = 'grass';
-    }
-  }
-  return out;
-}
-</script>
 
 <script>
 "use strict";
@@ -226,16 +84,30 @@ const TILE_FILES = {
   diagBR:'tile-diag-br.png', diagBL:'tile-diag-bl.png', diagTR:'tile-diag-tr.png',
   inlet:'tile-inlet.png', riverV:'tile-river-v.png', riverH:'tile-river-h.png', pond:'tile-pond.png',
 };
+const PALETTE = [
+  ['grass','森（消す）'], ['water','水'], ['riverV','一本川・縦'], ['riverH','一本川・横'],
+  ['shoreT','岸・上'], ['shoreB','岸・下'], ['shoreL','岸・左'], ['shoreR','岸・右'],
+  ['diagBR','斜め・右下'], ['diagBL','斜め・左下'], ['diagTR','斜め・右上'], ['inlet','入り江'], ['pond','池'],
+];
 const COLS = 10, TS = 60;
-let grid = [];
-let lockGrid = [];
-let brush = 1;
-let resolved = [];
-const LS_KEY = 'bitbreaker-map-editor-v1';
+const LS_KEY = 'bitbreaker-map-editor-v2';
+const LS_OLD = 'bitbreaker-map-editor-v1';
 
-const images = {}, variantCanvas = {};
+let cells = [];           // variant id の2次元配列
+let selBase = 'water';
+let selRot = 0;           // 0..3 (×90° 時計回り)
+let selFlip = false;
 let imagesReady = false;
+const images = {}, variantCache = {};
 
+function curVariantId() {
+  let tr = 'id';
+  if (selRot === 0) tr = selFlip ? 'fh' : 'id';
+  else if (selRot === 1) tr = selFlip ? 'r90f' : 'r90';
+  else if (selRot === 2) tr = selFlip ? 'fv' : 'r180';
+  else tr = selFlip ? 'r270f' : 'r270';
+  return selBase + (tr === 'id' ? '' : '@' + tr);
+}
 function loadImages(done) {
   let n = 0;
   const keys = Object.keys(TILE_FILES);
@@ -247,50 +119,56 @@ function loadImages(done) {
     images[k] = im;
   }
 }
-function buildVariantCanvases() {
-  for (const v of VARIANTS) {
-    const cv = document.createElement('canvas');
-    cv.width = TS; cv.height = TS;
-    const g = cv.getContext('2d');
-    const im = images[v.base];
-    g.save();
-    if (v.tr === 'fv') { g.translate(0, TS); g.scale(1, -1); }
-    else if (v.tr === 'fh') { g.translate(TS, 0); g.scale(-1, 1); }
-    else if (v.tr === 'r180') { g.translate(TS, TS); g.rotate(Math.PI); }
-    else if (v.tr === 'r90') { g.translate(TS, 0); g.rotate(Math.PI / 2); }
-    else if (v.tr === 'r270') { g.translate(0, TS); g.rotate(-Math.PI / 2); }
-    g.drawImage(im, 0, 0, TS, TS);
-    g.restore();
-    variantCanvas[v.id] = cv;
-  }
-  // 水アニメ用：模様をずらした水タイル
-  const wv = document.createElement('canvas');
-  wv.width = TS; wv.height = TS;
-  const wg = wv.getContext('2d');
+function variantCanvas(id) {
+  if (variantCache[id]) return variantCache[id];
+  let base = id, tr = 'id';
+  const at = id.indexOf('@');
+  if (at >= 0) { base = id.slice(0, at); tr = id.slice(at + 1); }
+  const cv = document.createElement('canvas');
+  cv.width = TS; cv.height = TS;
+  const g = cv.getContext('2d');
+  const im = images[base];
+  g.save();
+  if (tr === 'fh') { g.translate(TS, 0); g.scale(-1, 1); }
+  else if (tr === 'fv') { g.translate(0, TS); g.scale(1, -1); }
+  else if (tr === 'r180') { g.translate(TS, TS); g.rotate(Math.PI); }
+  else if (tr === 'r90') { g.translate(TS, 0); g.rotate(Math.PI / 2); }
+  else if (tr === 'r270') { g.translate(0, TS); g.rotate(-Math.PI / 2); }
+  else if (tr === 'r90f') { g.translate(TS, 0); g.rotate(Math.PI / 2); g.scale(-1, 1); }
+  else if (tr === 'r270f') { g.translate(0, TS); g.rotate(-Math.PI / 2); g.scale(-1, 1); }
+  g.drawImage(im, 0, 0, TS, TS);
+  g.restore();
+  variantCache[id] = cv;
+  return cv;
+}
+let waterAnimCv = null;
+function buildWaterAnim() {
+  const cv = document.createElement('canvas');
+  cv.width = TS; cv.height = TS;
+  const g = cv.getContext('2d');
   const im = images.water;
-  for (const [ox, oy] of [[0,0],[7,3],[-53,3],[7,-57],[-53,-57]]) {
-    wg.drawImage(im, ox, oy, TS, TS);
-  }
-  variantCanvas['water@anim'] = wv;
+  for (const [ox, oy] of [[0,0],[7,3],[-53,3],[7,-57],[-53,-57]]) g.drawImage(im, ox, oy, TS, TS);
+  waterAnimCv = cv;
 }
 
+// ===== 描画 =====
 const canvas = document.getElementById('map');
 const ctx = canvas.getContext('2d');
 let animFrame = 0;
-
+function baseOf(id) { const at = id.indexOf('@'); return at >= 0 ? id.slice(0, at) : id; }
 function redraw() {
   if (!imagesReady) return;
-  resolved = resolveMap(grid, lockGrid);
-  canvas.height = grid.length * TS;
-  for (let y = 0; y < grid.length; y++) {
+  canvas.height = cells.length * TS;
+  for (let y = 0; y < cells.length; y++) {
     for (let x = 0; x < COLS; x++) {
-      let id = resolved[y][x];
-      if (id === 'water' && document.getElementById('chkAnim').checked && animFrame === 1) id = 'water@anim';
-      const cv = variantCanvas[id];
-      if (cv) ctx.drawImage(cv, x * TS, y * TS);
+      const id = cells[y][x];
+      if (id === 'water' && document.getElementById('chkAnim').checked && animFrame === 1 && waterAnimCv) {
+        ctx.drawImage(waterAnimCv, x * TS, y * TS);
+      } else {
+        ctx.drawImage(variantCanvas(id), x * TS, y * TS);
+      }
     }
   }
-  // 左右1マスは画面外（はみ出し）として暗くし、画面の境目に線を引く
   ctx.fillStyle = 'rgba(4,10,18,0.42)';
   ctx.fillRect(0, 0, TS, canvas.height);
   ctx.fillRect(canvas.width - TS, 0, TS, canvas.height);
@@ -302,18 +180,6 @@ function redraw() {
   ctx.moveTo(canvas.width - TS, 0); ctx.lineTo(canvas.width - TS, canvas.height);
   ctx.stroke();
   ctx.setLineDash([]);
-  // 森に固定したマスには印を付ける
-  ctx.strokeStyle = 'rgba(255,240,150,0.6)';
-  ctx.lineWidth = 2;
-  ctx.fillStyle = 'rgba(255,240,150,0.85)';
-  for (let y = 0; y < grid.length; y++) {
-    for (let x = 0; x < COLS; x++) {
-      if (lockGrid[y] && lockGrid[y][x]) {
-        ctx.strokeRect(x * TS + 3, y * TS + 3, TS - 6, TS - 6);
-        ctx.fillRect(x * TS + 6, y * TS + 6, 7, 7);
-      }
-    }
-  }
   if (document.getElementById('chkShip').checked) drawShip();
 }
 function drawShip() {
@@ -332,86 +198,89 @@ setInterval(() => {
   if (document.getElementById('chkAnim').checked) { animFrame = 1 - animFrame; redraw(); }
 }, 450);
 
-// ===== 編集 =====
-function saveLS() { try { localStorage.setItem(LS_KEY, JSON.stringify({ g: grid, l: lockGrid })); } catch (e) {} }
-function loadLS() {
+// ===== 保存 =====
+function blankCells(rows) { return Array.from({ length: rows }, () => Array(COLS).fill('grass')); }
+function saveLS() { try { localStorage.setItem(LS_KEY, JSON.stringify(cells)); } catch (e) {} }
+function loadCells() {
   try {
     const s = localStorage.getItem(LS_KEY);
     if (s) {
-      const parsed = JSON.parse(s);
-      let g = null, l = null;
-      if (Array.isArray(parsed)) { g = parsed; }
-      else if (parsed && Array.isArray(parsed.g)) { g = parsed.g; l = parsed.l; }
+      const g = JSON.parse(s);
+      if (Array.isArray(g) && g.length && g[0].length === COLS && typeof g[0][0] === 'string') return g;
+    }
+    // 旧版（水=1／森=0）からの移行：水はそのまま「水」タイルにする
+    const old = localStorage.getItem(LS_OLD);
+    if (old) {
+      const p = JSON.parse(old);
+      const g = Array.isArray(p) ? p : (p && p.g);
       if (g && g.length) {
-        if (g[0].length === 8) {
-          // 旧8マス版は左右に1マスずつ森を足して10マスへ移行
-          g = g.map(row => [0].concat(row, [0]));
-          l = null;
-        }
-        if (g[0].length === COLS) {
-          if (!l || !l.length || l[0].length !== COLS || l.length !== g.length) {
-            l = g.map(() => Array(COLS).fill(0));
-          }
-          return { g, l };
+        let rows = g;
+        if (rows[0].length === 8) rows = rows.map(r => [0].concat(r, [0]));
+        if (rows[0].length === COLS) {
+          return rows.map(r => r.map(v => v === 1 ? 'water' : 'grass'));
         }
       }
     }
   } catch (e) {}
   return null;
 }
-function blankGrid(rows) { return Array.from({ length: rows }, () => Array(COLS).fill(0)); }
 
+// ===== パレット =====
+const palEl = document.getElementById('palette');
+for (const [base, label] of PALETTE) {
+  const d = document.createElement('div');
+  d.className = 'pal' + (base === selBase ? ' sel' : '');
+  d.dataset.base = base;
+  const im = document.createElement('img');
+  im.src = TILE_FILES[base];
+  im.alt = label;
+  const sp = document.createElement('span');
+  sp.textContent = label;
+  d.appendChild(im); d.appendChild(sp);
+  d.onclick = () => { selBase = base; refreshPalette(); };
+  palEl.appendChild(d);
+}
+function refreshPalette() {
+  for (const d of palEl.children) d.classList.toggle('sel', d.dataset.base === selBase);
+  const lbl = (PALETTE.find(p => p[0] === selBase) || [])[1] || selBase;
+  document.getElementById('curLbl').textContent =
+    '選択中：' + lbl + '（回転 ' + (selRot * 90) + '°' + (selFlip ? '・左右反転' : '') + '）';
+  if (imagesReady) {
+    document.getElementById('curImg').src = variantCanvas(curVariantId()).toDataURL();
+  }
+}
+document.getElementById('btnRot').onclick = () => { selRot = (selRot + 1) % 4; refreshPalette(); };
+document.getElementById('btnFlip').onclick = () => { selFlip = !selFlip; refreshPalette(); };
+
+// ===== 編集 =====
 let painting = false;
 function cellFromEvent(ev) {
   const r = canvas.getBoundingClientRect();
   const x = Math.floor((ev.clientX - r.left) / r.width * COLS);
-  const y = Math.floor((ev.clientY - r.top) / r.height * grid.length);
+  const y = Math.floor((ev.clientY - r.top) / r.height * cells.length);
   return [x, y];
 }
 function paintAt(ev) {
   const [x, y] = cellFromEvent(ev);
-  if (x < 0 || y < 0 || x >= COLS || y >= grid.length) return;
-  const wantCell = brush === 1 ? 1 : 0;
-  const wantLock = brush === 2 ? 1 : 0;
-  if (grid[y][x] !== wantCell || lockGrid[y][x] !== wantLock) {
-    grid[y][x] = wantCell; lockGrid[y][x] = wantLock; saveLS(); redraw();
-  }
+  if (x < 0 || y < 0 || x >= COLS || y >= cells.length) return;
+  const id = curVariantId();
+  if (cells[y][x] !== id) { cells[y][x] = id; saveLS(); redraw(); }
 }
 canvas.addEventListener('pointerdown', ev => { painting = true; canvas.setPointerCapture(ev.pointerId); paintAt(ev); ev.preventDefault(); });
 canvas.addEventListener('pointermove', ev => { if (painting) paintAt(ev); });
 canvas.addEventListener('pointerup', () => { painting = false; });
 canvas.addEventListener('pointercancel', () => { painting = false; });
 
-const btnWater = document.getElementById('btnWater'), btnLand = document.getElementById('btnLand'), btnLock = document.getElementById('btnLock');
-function setBrush(b) {
-  brush = b;
-  btnWater.classList.toggle('active', b === 1);
-  btnLand.classList.toggle('active', b === 0);
-  btnLock.classList.toggle('active', b === 2);
-}
-btnWater.onclick = () => setBrush(1);
-btnLand.onclick = () => setBrush(0);
-btnLock.onclick = () => setBrush(2);
 document.getElementById('chkShip').onchange = redraw;
 document.getElementById('chkAnim').onchange = redraw;
-
-document.getElementById('btnAddTop').onclick = () => {
-  grid = blankGrid(10).concat(grid); lockGrid = blankGrid(10).concat(lockGrid); saveLS(); redraw();
-};
-document.getElementById('btnAddBottom').onclick = () => {
-  grid = grid.concat(blankGrid(10)); lockGrid = lockGrid.concat(blankGrid(10)); saveLS(); redraw();
-};
+document.getElementById('btnAddTop').onclick = () => { cells = blankCells(10).concat(cells); saveLS(); redraw(); };
+document.getElementById('btnAddBottom').onclick = () => { cells = cells.concat(blankCells(10)); saveLS(); redraw(); };
 document.getElementById('btnDelBottom').onclick = () => {
-  if (grid.length > 20) {
-    grid = grid.slice(0, grid.length - 10); lockGrid = lockGrid.slice(0, lockGrid.length - 10); saveLS(); redraw();
-  }
+  if (cells.length > 20) { cells = cells.slice(0, cells.length - 10); saveLS(); redraw(); }
 };
-document.getElementById('btnClear').onclick = () => {
-  grid = blankGrid(grid.length); lockGrid = blankGrid(lockGrid.length); saveLS(); redraw();
-};
-
+document.getElementById('btnClear').onclick = () => { cells = blankCells(cells.length); saveLS(); redraw(); };
 document.getElementById('btnExport').onclick = () => {
-  const data = { app: 'bitbreaker-map', version: 1, cols: COLS, rows: grid.length, visibleCols: 8, marginCols: 1, tiles: resolveMap(grid, lockGrid) };
+  const data = { app: 'bitbreaker-map', version: 2, cols: COLS, rows: cells.length, visibleCols: 8, marginCols: 1, tiles: cells };
   document.getElementById('out').value = JSON.stringify(data);
   document.getElementById('out').select();
 };
@@ -423,12 +292,8 @@ document.getElementById('btnPng').onclick = () => {
   a.click();
 };
 
-{
-  const saved = loadLS();
-  if (saved) { grid = saved.g; lockGrid = saved.l; }
-  else { grid = blankGrid(60); lockGrid = blankGrid(60); }
-}
-loadImages(() => { imagesReady = true; buildVariantCanvases(); redraw(); });
+cells = loadCells() || blankCells(60);
+loadImages(() => { imagesReady = true; buildWaterAnim(); refreshPalette(); redraw(); });
 </script>
 </body>
 </html>
