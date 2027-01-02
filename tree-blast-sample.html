@@ -101,7 +101,7 @@ function explode(bx, by) {
 }
 
 function spawnFlame(tr) {
-  const w = treeImg.width * tr.s, h = treeImg.height * tr.s;
+  const w = treeImg.width, h = treeImg.height;
   particles.push({
     x: tr.x + (Math.random() - 0.5) * w * 0.8,
     y: tr.y - Math.random() * h * 0.75 - h * 0.15,
@@ -134,7 +134,7 @@ function update() {
       tr.charT++;
       if (tr.charT > 40) {
         tr.state = 'gone';
-        scorches.push({ x: tr.x, y: tr.y, r: treeImg.width * tr.s * 0.42, seed: tr.seed });
+        scorches.push({ x: tr.x, y: tr.y, r: treeImg.width * 0.42, seed: tr.seed });
       }
     }
   }
@@ -143,7 +143,7 @@ function update() {
 }
 
 function drawTree(tr, now) {
-  const w = treeImg.width * tr.s, h = treeImg.height * tr.s;
+  const w = treeImg.width, h = treeImg.height;
   ctx.save();
   ctx.translate(tr.x, tr.y);
   ctx.rotate(tr.angle);
