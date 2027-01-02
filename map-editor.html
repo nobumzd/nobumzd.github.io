@@ -241,24 +241,24 @@ function spacer(parent){
 }
 function buildPalette(){
   const pb = document.getElementById('palBase');
-  thumbBtn(pb,'水', g=>g.drawImage(IMG.water,0,0), ()=> tool='base-W');
-  thumbBtn(pb,'平地', g=>g.drawImage(IMG.plane,0,0), ()=> tool='base-P');
-  const bf = thumbBtn(pb,'森', g=>g.drawImage(IMG.grass,0,0), ()=> tool='base-F');
+  thumbBtn(pc,'水', g=>g.drawImage(IMG.water,0,0), ()=> tool='base-W');
+  thumbBtn(pc,'平地', g=>g.drawImage(IMG.plane,0,0), ()=> tool='base-P');
+  const bf = thumbBtn(pc,'森', g=>g.drawImage(IMG.grass,0,0), ()=> tool='base-F');
   selectTool(bf);
   const pp = document.getElementById('palPlane');
   const pa = subGrid(pp,'sub3');
   spacer(pa); thumbBtn(pa,'際・上', g=>g.drawImage(V.pStr.N,0,0), ()=> tool='pvar-N'); spacer(pa);
   thumbBtn(pa,'際・左', g=>g.drawImage(V.pStr.W,0,0), ()=> tool='pvar-W'); spacer(pa); thumbBtn(pa,'際・右', g=>g.drawImage(V.pStr.E,0,0), ()=> tool='pvar-E');
   spacer(pa); thumbBtn(pa,'際・下', g=>g.drawImage(V.pStr.S,0,0), ()=> tool='pvar-S'); spacer(pa);
-  const pb = subGrid(pp,'sub4');
-  thumbBtn(pb,'外角・左上', g=>g.drawImage(V.pOut.NW,0,0), ()=> tool='pvar-NW-o');
-  thumbBtn(pb,'外角・右上', g=>g.drawImage(V.pOut.NE,0,0), ()=> tool='pvar-NE-o');
-  thumbBtn(pb,'内角・左上', g=>g.drawImage(V.pIn.NW,0,0), ()=> tool='pvar-NW-i');
-  thumbBtn(pb,'内角・右上', g=>g.drawImage(V.pIn.NE,0,0), ()=> tool='pvar-NE-i');
-  thumbBtn(pb,'外角・左下', g=>g.drawImage(V.pOut.SW,0,0), ()=> tool='pvar-SW-o');
-  thumbBtn(pb,'外角・右下', g=>g.drawImage(V.pOut.SE,0,0), ()=> tool='pvar-SE-o');
-  thumbBtn(pb,'内角・左下', g=>g.drawImage(V.pIn.SW,0,0), ()=> tool='pvar-SW-i');
-  thumbBtn(pb,'内角・右下', g=>g.drawImage(V.pIn.SE,0,0), ()=> tool='pvar-SE-i');
+  const pc = subGrid(pp,'sub4');
+  thumbBtn(pc,'外角・左上', g=>g.drawImage(V.pOut.NW,0,0), ()=> tool='pvar-NW-o');
+  thumbBtn(pc,'外角・右上', g=>g.drawImage(V.pOut.NE,0,0), ()=> tool='pvar-NE-o');
+  thumbBtn(pc,'内角・左上', g=>g.drawImage(V.pIn.NW,0,0), ()=> tool='pvar-NW-i');
+  thumbBtn(pc,'内角・右上', g=>g.drawImage(V.pIn.NE,0,0), ()=> tool='pvar-NE-i');
+  thumbBtn(pc,'外角・左下', g=>g.drawImage(V.pOut.SW,0,0), ()=> tool='pvar-SW-o');
+  thumbBtn(pc,'外角・右下', g=>g.drawImage(V.pOut.SE,0,0), ()=> tool='pvar-SE-o');
+  thumbBtn(pc,'内角・左下', g=>g.drawImage(V.pIn.SW,0,0), ()=> tool='pvar-SW-i');
+  thumbBtn(pc,'内角・右下', g=>g.drawImage(V.pIn.SE,0,0), ()=> tool='pvar-SE-i');
   const pw = document.getElementById('palWater');
   const wa = subGrid(pw,'sub3');
   spacer(wa); thumbBtn(wa,'水際・上', g=>g.drawImage(over(IMG.water, V.strip.N),0,0), ()=> tool='ov-N'); spacer(wa);
