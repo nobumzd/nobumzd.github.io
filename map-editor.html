@@ -67,8 +67,8 @@
     <button id="fillF">🌲 全部を森に</button>
     <button id="fillP">🟨 全部を平地に</button>
     <button id="fillAll">✨ 全部盛り（森＋木びっしり）</button>
-    <button id="autoWBtn">🪄 水際の角を自動配置</button>
-    <button id="autoPBtn">🪄 平地の際の角を自動配置</button>
+    <button id="autoWBtn">🪄 水際を全部自動配置</button>
+    <button id="autoPBtn">🪄 平地の際を全部自動配置</button>
     <span id="rowInfo" style="font-size:13px;color:#cfe8cf;text-align:center;grid-column:1/-1;"></span>
   </div>
 </aside>
@@ -408,36 +408,34 @@ function scatterOnForest(density){
     if(cells[y][x].b==='F' && rnd()<density) trees.push({x:x*60+30+(rnd()*32-16), y:y*60+52+(rnd()*10-5), s:2, flip:rnd()<0.4});
   }
 }
-function autoWaterCorners(){
-  const isW = (x,y)=>{ if(y<0||y>=cells.length) return true; if(x<0||x>=COLS) return false; return cells[y][x].b==='W'; };
+function shoreSet(isLand, x, y){
+  const n=isLand(x,y-1), sc=isLand(x,y+1), w=isLand(x-1,y), e=isLand(x+1,y);
+  const out=[];
+  if(n)out.push('N'); if(sc)out.push('S'); if(w)out.push('W'); if(e)out.push('E');
+  const cs=[['NW',n,w,isLand(x-1,y-1)],['NE',n,e,isLand(x+1,y-1)],['SW',sc,w,isLand(x-1,y+1)],['SE',sc,e,isLand(x+1,y+1)]];
+  for(const [nm,a,b,d] of cs){ if(a&&b) out.push(nm+'-o'); else if(!a&&!b&&d) out.push(nm+'-i'); }
+  return out;
+}
+function autoWaterShores(){
+  if(!confirm('水のマス全部の水際を、周りの地面を見て置き直しますか？（水の上に重ねた平地の帯は残ります）')) return;
+  const isLand=(x,y)=>{ if(y<0||y>=cells.length) return false; if(x<0||x>=COLS) return true; return cells[y][x].b!=='W'; };
   for(let y=0;y<cells.length;y++) for(let x=0;x<COLS;x++){
-    const c = cells[y][x]; if(c.b!=='W') continue;
-    const n=!isW(x,y-1), sc=!isW(x,y+1), w=!isW(x-1,y), e=!isW(x+1,y);
-    const cs=[['NW',n,w,!isW(x-1,y-1)],['NE',n,e,!isW(x+1,y-1)],['SW',sc,w,!isW(x-1,y+1)],['SE',sc,e,!isW(x+1,y+1)]];
-    for(const [nm,a,b,d] of cs){
-      let id=null;
-      if(a&&b) id=nm+'-o'; else if(!a&&!b&&d) id=nm+'-i';
-      if(id && !c.ov.includes(id)) c.ov.push(id);
-    }
+    const c=cells[y][x]; if(c.b!=='W') continue;
+    c.ov = c.ov.filter(id=>id[0]==='p').concat(shoreSet(isLand,x,y));
   }
   render(); save();
 }
-function autoPlainCorners(){
-  const isF = (x,y)=>{ if(x<0||x>=COLS||y<0||y>=cells.length) return false; return cells[y][x].b==='F'; };
+function autoPlainShores(){
+  if(!confirm('平地のマス全部の際を、周りの森を見て置き直しますか？')) return;
+  const isF=(x,y)=>{ if(y<0||y>=cells.length) return false; if(x<0||x>=COLS) return true; return cells[y][x].b==='F'; };
   for(let y=0;y<cells.length;y++) for(let x=0;x<COLS;x++){
-    const c = cells[y][x]; if(c.b!=='P') continue;
-    const n=isF(x,y-1), sc=isF(x,y+1), w=isF(x-1,y), e=isF(x+1,y);
-    const cs=[['NW',n,w,isF(x-1,y-1)],['NE',n,e,isF(x+1,y-1)],['SW',sc,w,isF(x-1,y+1)],['SE',sc,e,isF(x+1,y+1)]];
-    for(const [nm,a,b,d] of cs){
-      let id=null;
-      if(a&&b) id='p'+nm+'-o'; else if(!a&&!b&&d) id='p'+nm+'-i';
-      if(id && !c.ov.includes(id)) c.ov.push(id);
-    }
+    const c=cells[y][x]; if(c.b!=='P') continue;
+    c.ov = c.ov.filter(id=>id[0]!=='p').concat(shoreSet(isF,x,y).map(id=>'p'+id));
   }
   render(); save();
 }
-document.getElementById('autoWBtn').onclick = autoWaterCorners;
-document.getElementById('autoPBtn').onclick = autoPlainCorners;
+document.getElementById('autoWBtn').onclick = autoWaterShores;
+document.getElementById('autoPBtn').onclick = autoPlainShores;
 document.getElementById('fillW').onclick = ()=>{ if(confirm('マップ全体を海にしますか？（今のマップは上書きされます）')) fillAllCells('W'); };
 document.getElementById('fillF').onclick = ()=>{ if(confirm('マップ全体を森にしますか？（今のマップは上書きされます）')) fillAllCells('F'); };
 document.getElementById('fillP').onclick = ()=>{ if(confirm('マップ全体を平地にしますか？（今のマップは上書きされます）')) fillAllCells('P'); };
