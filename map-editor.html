@@ -260,7 +260,7 @@ function render(){
   }
   const sorted = trees.slice().sort((a,b)=>a.y-b.y);
   for(const tr of sorted){
-    const w=IMG.tree.width*tr.s, h=IMG.tree.height*tr.s;
+    const w=IMG.tree.width, h=IMG.tree.height;
     ctx.save(); ctx.translate(tr.x,tr.y); if(tr.flip) ctx.scale(-1,1);
     ctx.drawImage(IMG.tree,-w/2,-h,w,h); ctx.restore();
   }
