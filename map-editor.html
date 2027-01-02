@@ -50,7 +50,7 @@
   </div>
   <h2>地面</h2>
   <div class="pal" id="palBase"></div>
-  <h2>平地の際（地面として置く）</h2>
+  <h2>平地の際（重ねる）</h2>
   <div class="palFlex" id="palPlane"></div>
   <h2>水際（水に重ねる）</h2>
   <div class="palFlex" id="palWater"></div>
@@ -58,7 +58,7 @@
 
 <main>
   <h1>🗺️ BitBreaker マップエディタ v6</h1>
-  <p class="note">左のパレットから素材を選んで、マップに置く手動式です。水際は水の上に何枚でも重ねられます（同じ素材をもう一度タップすると外れます）。角の処理は自由にどうぞ。中央8マスがゲーム画面内、左右1マスは画面外です。</p>
+  <p class="note">左のパレットから素材を選んで、マップに置く手動式です。水際と平地の際は、地面の上に何枚でも重ねられます（同じ素材をもう一度タップすると外れます）。角の処理は自由にどうぞ。中央8マスがゲーム画面内、左右1マスは画面外です。</p>
   <div class="row">
     <button id="animBtn" class="on">💧 水アニメ ON</button>
     <button id="addRowBtn">＋ 行を増やす</button>
@@ -88,7 +88,7 @@ ctx.imageSmoothingEnabled = false;
 
 const FILES = {
   water:'sp-7.png', grass:'sp-2.png', plane:'plane.png',
-  planeN:'plane-N.png', planeNWi:'plane-NW-i.png', planeNWo:'plane-NW-o.png',
+  pBandN:'tiles/plane-band-N.png', pBandNWi:'tiles/plane-band-NW-i.png', pBandNWo:'tiles/plane-band-NW-o.png',
   wStrip:'water-N.png', wInner:'water-NW-i.png', wOuter:'water-NW-o.png',
   tree:'tree.png'
 };
@@ -132,25 +132,31 @@ function buildVariants(){
   const sS = cnv(60,60); sS.getContext('2d').drawImage(rot(strip,180),0,30);
   const sE = cnv(60,60); sE.getContext('2d').drawImage(rot(strip,90),30,0);
   const sW = cnv(60,60); sW.getContext('2d').drawImage(rot(strip,270),0,0);
+  const bs = IMG.pBandN;
+  const bN = cnv(60,60); bN.getContext('2d').drawImage(bs,0,0);
+  const bS = cnv(60,60); bS.getContext('2d').drawImage(rot(bs,180),0,42);
+  const bE = cnv(60,60); bE.getContext('2d').drawImage(rot(bs,90),42,0);
+  const bL = cnv(60,60); bL.getContext('2d').drawImage(rot(bs,270),0,0);
   V = {
     waterA: IMG.water, waterB: shifted(IMG.water,23,31),
     strip: {N:sN, S:sS, E:sE, W:sW},
     wOut: {NW:placeIn60(IMG.wOuter,'NW'), NE:placeIn60(IMG.wOuter,'NE'), SW:placeIn60(IMG.wOuter,'SW'), SE:placeIn60(IMG.wOuter,'SE')},
     wIn:  {NW:IMG.wInner, NE:fullFlip(IMG.wInner,'NE'), SW:fullFlip(IMG.wInner,'SW'), SE:fullFlip(IMG.wInner,'SE')},
-    pStr: {N:IMG.planeN, E:rot(IMG.planeN,90), S:rot(IMG.planeN,180), L:rot(IMG.planeN,270)},
-    pOut: {NW:IMG.planeNWo, NE:fullFlip(IMG.planeNWo,'NE'), SW:fullFlip(IMG.planeNWo,'SW'), SE:fullFlip(IMG.planeNWo,'SE')},
-    pIn:  {NW:IMG.planeNWi, NE:fullFlip(IMG.planeNWi,'NE'), SW:fullFlip(IMG.planeNWi,'SW'), SE:fullFlip(IMG.planeNWi,'SE')}
+    pBand: {N:bN, S:bS, E:bE, L:bL},
+    pBOut: {NW:placeIn60(IMG.pBandNWo,'NW'), NE:placeIn60(IMG.pBandNWo,'NE'), SW:placeIn60(IMG.pBandNWo,'SW'), SE:placeIn60(IMG.pBandNWo,'SE')},
+    pBIn:  {NW:IMG.pBandNWi, NE:fullFlip(IMG.pBandNWi,'NE'), SW:fullFlip(IMG.pBandNWi,'SW'), SE:fullFlip(IMG.pBandNWi,'SE')}
   };
 }
 function ovCanvas(id){
+  if(id[0]==='p'){
+    const r = id.slice(1);
+    if(r.length===1) return V.pBand[r];
+    if(r.endsWith('-o')) return V.pBOut[r.slice(0,2)];
+    return V.pBIn[r.slice(0,2)];
+  }
   if(id.length===1) return V.strip[id];
   if(id.endsWith('-o')) return V.wOut[id.slice(0,2)];
   return V.wIn[id.slice(0,2)];
-}
-function pCanvas(id){ // 'N' | 'NW-o' | 'NW-i'
-  if(id.length===1) return V.pStr[id];
-  if(id.endsWith('-o')) return V.pOut[id.slice(0,2)];
-  return V.pIn[id.slice(0,2)];
 }
 
 // ---------- データ ----------
@@ -193,11 +199,11 @@ function loadSample(){
     if(t==='P'){
       const f=(dx,dy)=> tCell(terrain,y+dy,x+dx)==='F';
       const n=f(0,-1),s=f(0,1),w=f(-1,0),e=f(1,0);
-      let b='P';
-      if(n&&w)b='NW-o'; else if(n&&e)b='NE-o'; else if(s&&w)b='SW-o'; else if(s&&e)b='SE-o';
-      else if(n)b='N'; else if(s)b='S'; else if(w)b='L'; else if(e)b='E';
-      else if(f(-1,-1))b='NW-i'; else if(f(1,-1))b='NE-i'; else if(f(-1,1))b='SW-i'; else if(f(1,1))b='SE-i';
-      return {b, ov:[]};
+      let v=null;
+      if(n&&w)v='NW-o'; else if(n&&e)v='NE-o'; else if(s&&w)v='SW-o'; else if(s&&e)v='SE-o';
+      else if(n)v='N'; else if(s)v='S'; else if(w)v='L'; else if(e)v='E';
+      else if(f(-1,-1))v='NW-i'; else if(f(1,-1))v='NE-i'; else if(f(-1,1))v='SW-i'; else if(f(1,1))v='SE-i';
+      return {b:'P', ov: v? ['p'+v] : []};
     }
     return {b:'F', ov:[]};
   }));
@@ -219,11 +225,18 @@ function fixLegacyWest(){
     }
   }
 }
+
+function migrateVariants(){
+  const vars = ['N','E','S','L','NW-o','NE-o','SW-o','SE-o','NW-i','NE-i','SW-i','SE-i'];
+  for(const row of cells) for(const c of row){
+    if(vars.includes(c.b)){ const id='p'+c.b; c.b='P'; c.ov=c.ov||[]; if(!c.ov.includes(id)) c.ov.push(id); }
+  }
+}
 function save(){ try{ localStorage.setItem('bitbreaker-map-editor-v6', JSON.stringify({cells:cells.map(r=>r.map(encodeCell)), trees})); }catch(e){} }
 function restore(){
   try{
     const d = JSON.parse(localStorage.getItem('bitbreaker-map-editor-v6'));
-    if(d && d.cells && d.cells.length){ cells = d.cells.map(r=>r.map(decodeCell)); trees = d.trees||[]; fixLegacyWest(); fitCanvas(); return true; }
+    if(d && d.cells && d.cells.length){ cells = d.cells.map(r=>r.map(decodeCell)); trees = d.trees||[]; fixLegacyWest(); migrateVariants(); fitCanvas(); return true; }
   }catch(e){}
   return false;
 }
@@ -259,18 +272,18 @@ function buildPalette(){
   selectTool(bf);
   const pp = document.getElementById('palPlane');
   const pa = subGrid(pp,'sub3');
-  spacer(pa); thumbBtn(pa,'際・上', g=>g.drawImage(V.pStr.N,0,0), ()=> tool='pvar-N'); spacer(pa);
-  thumbBtn(pa,'際・左', g=>g.drawImage(V.pStr.L,0,0), ()=> tool='pvar-L'); spacer(pa); thumbBtn(pa,'際・右', g=>g.drawImage(V.pStr.E,0,0), ()=> tool='pvar-E');
-  spacer(pa); thumbBtn(pa,'際・下', g=>g.drawImage(V.pStr.S,0,0), ()=> tool='pvar-S'); spacer(pa);
+  spacer(pa); thumbBtn(pa,'際・上', g=>g.drawImage(over(IMG.plane, V.pBand.N),0,0), ()=> tool='pb-N'); spacer(pa);
+  thumbBtn(pa,'際・左', g=>g.drawImage(over(IMG.plane, V.pBand.L),0,0), ()=> tool='pb-L'); spacer(pa); thumbBtn(pa,'際・右', g=>g.drawImage(over(IMG.plane, V.pBand.E),0,0), ()=> tool='pb-E');
+  spacer(pa); thumbBtn(pa,'際・下', g=>g.drawImage(over(IMG.plane, V.pBand.S),0,0), ()=> tool='pb-S'); spacer(pa);
   const pc = subGrid(pp,'sub4');
-  thumbBtn(pc,'外角・左上', g=>g.drawImage(V.pOut.NW,0,0), ()=> tool='pvar-NW-o');
-  thumbBtn(pc,'外角・右上', g=>g.drawImage(V.pOut.NE,0,0), ()=> tool='pvar-NE-o');
-  thumbBtn(pc,'内角・左上', g=>g.drawImage(V.pIn.NW,0,0), ()=> tool='pvar-NW-i');
-  thumbBtn(pc,'内角・右上', g=>g.drawImage(V.pIn.NE,0,0), ()=> tool='pvar-NE-i');
-  thumbBtn(pc,'外角・左下', g=>g.drawImage(V.pOut.SW,0,0), ()=> tool='pvar-SW-o');
-  thumbBtn(pc,'外角・右下', g=>g.drawImage(V.pOut.SE,0,0), ()=> tool='pvar-SE-o');
-  thumbBtn(pc,'内角・左下', g=>g.drawImage(V.pIn.SW,0,0), ()=> tool='pvar-SW-i');
-  thumbBtn(pc,'内角・右下', g=>g.drawImage(V.pIn.SE,0,0), ()=> tool='pvar-SE-i');
+  thumbBtn(pc,'外角・左上', g=>g.drawImage(over(IMG.plane, V.pBOut.NW),0,0), ()=> tool='pb-NW-o');
+  thumbBtn(pc,'外角・右上', g=>g.drawImage(over(IMG.plane, V.pBOut.NE),0,0), ()=> tool='pb-NE-o');
+  thumbBtn(pc,'内角・左上', g=>g.drawImage(over(IMG.plane, V.pBIn.NW),0,0), ()=> tool='pb-NW-i');
+  thumbBtn(pc,'内角・右上', g=>g.drawImage(over(IMG.plane, V.pBIn.NE),0,0), ()=> tool='pb-NE-i');
+  thumbBtn(pc,'外角・左下', g=>g.drawImage(over(IMG.plane, V.pBOut.SW),0,0), ()=> tool='pb-SW-o');
+  thumbBtn(pc,'外角・右下', g=>g.drawImage(over(IMG.plane, V.pBOut.SE),0,0), ()=> tool='pb-SE-o');
+  thumbBtn(pc,'内角・左下', g=>g.drawImage(over(IMG.plane, V.pBIn.SW),0,0), ()=> tool='pb-SW-i');
+  thumbBtn(pc,'内角・右下', g=>g.drawImage(over(IMG.plane, V.pBIn.SE),0,0), ()=> tool='pb-SE-i');
   const pw = document.getElementById('palWater');
   const wa = subGrid(pw,'sub3');
   spacer(wa); thumbBtn(wa,'水際・上', g=>g.drawImage(over(IMG.water, V.strip.N),0,0), ()=> tool='ov-N'); spacer(wa);
@@ -303,7 +316,7 @@ function render(){
     if(c.b==='W') ctx.drawImage(waterImg,px,py);
     else if(c.b==='F') ctx.drawImage(IMG.grass,px,py);
     else if(c.b==='P') ctx.drawImage(IMG.plane,px,py);
-    else ctx.drawImage(pCanvas(c.b),px,py);
+    else ctx.drawImage(IMG.plane,px,py);
   }
   for(let y=0;y<rows;y++) for(let x=0;x<COLS;x++){
     const c = cells[y][x];
@@ -344,6 +357,12 @@ function applyTool(p, fromDrag){
     const c = cells[cy][cx];
     if(tool.startsWith('base-')){ c.b = tool.slice(5); c.ov = []; }
     else if(tool.startsWith('pvar-')){ c.b = tool.slice(5); c.ov = []; }
+    else if(tool.startsWith('pb-')){
+      const id = 'p' + tool.slice(3);
+      const i = c.ov.indexOf(id);
+      if(i>=0){ if(!fromDrag) c.ov.splice(i,1); }
+      else c.ov.push(id);
+    }
     else if(tool.startsWith('ov-')){
       const id = tool.slice(3);
       if(c.b!=='W'){ c.b='W'; c.ov=[]; }
@@ -357,7 +376,7 @@ function applyTool(p, fromDrag){
   render(); save();
 }
 cv.addEventListener('pointerdown', e=>{ painting=true; applyTool(evPos(e), false); });
-cv.addEventListener('pointermove', e=>{ if(painting && (tool.startsWith('base-')||tool.startsWith('pvar-')||tool.startsWith('ov-')||tool==='erase')) applyTool(evPos(e), true); });
+cv.addEventListener('pointermove', e=>{ if(painting && (tool.startsWith('base-')||tool.startsWith('pb-')||tool.startsWith('ov-')||tool==='erase')) applyTool(evPos(e), true); });
 window.addEventListener('pointerup', ()=> painting=false);
 
 document.getElementById('animBtn').onclick = e=>{ animOn=!animOn; e.target.classList.toggle('on',animOn); e.target.textContent = animOn?'💧 水アニメ ON':'💧 水アニメ OFF'; render(); };
@@ -386,14 +405,14 @@ document.getElementById('jsonBtn').onclick = ()=>{
 document.getElementById('loadBtn').onclick = ()=>{
   try{
     const d = JSON.parse(document.getElementById('jsonBox').value);
-    cells = d.cells.map(r=>r.map(decodeCell)); trees = d.trees||[]; fixLegacyWest(); fitCanvas(); render(); save();
+    cells = d.cells.map(r=>r.map(decodeCell)); trees = d.trees||[]; fixLegacyWest(); migrateVariants(); fitCanvas(); render(); save();
   }catch(e){ alert('読み込めませんでした。JSONを確認してください。'); }
 };
 
 for(const k in FILES){
   const im = new Image();
   im.onload = ()=>{ IMG[k]=im; if(++loaded===total){ buildVariants(); buildPalette(); if(!restore()) loadSample(); render(); } };
-  im.src = FILES[k] + '?v=20270102a';
+  im.src = FILES[k] + '?v=20270102b';
 }
 </script>
 </body>
