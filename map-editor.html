@@ -71,6 +71,8 @@
     <button id="fillF">🌲 全部を森に</button>
     <button id="fillP">🟨 全部を平地に</button>
     <button id="fillAll">✨ 全部盛り（森＋木びっしり）</button>
+    <button id="autoWBtn">🪄 水際の角を自動配置</button>
+    <button id="autoPBtn">🪄 平地の際の角を自動配置</button>
   </div>
   <div id="cvwrap"><canvas id="cv" width="600" height="600"></canvas></div>
   <div class="row">
@@ -404,6 +406,36 @@ function scatterOnForest(density){
     if(cells[y][x].b==='F' && rnd()<density) trees.push({x:x*60+30+(rnd()*32-16), y:y*60+52+(rnd()*10-5), s:2, flip:rnd()<0.4});
   }
 }
+function autoWaterCorners(){
+  const isW = (x,y)=>{ if(y<0||y>=cells.length) return true; if(x<0||x>=COLS) return false; return cells[y][x].b==='W'; };
+  for(let y=0;y<cells.length;y++) for(let x=0;x<COLS;x++){
+    const c = cells[y][x]; if(c.b!=='W') continue;
+    const n=!isW(x,y-1), sc=!isW(x,y+1), w=!isW(x-1,y), e=!isW(x+1,y);
+    const cs=[['NW',n,w,!isW(x-1,y-1)],['NE',n,e,!isW(x+1,y-1)],['SW',sc,w,!isW(x-1,y+1)],['SE',sc,e,!isW(x+1,y+1)]];
+    for(const [nm,a,b,d] of cs){
+      let id=null;
+      if(a&&b) id=nm+'-o'; else if(!a&&!b&&d) id=nm+'-i';
+      if(id && !c.ov.includes(id)) c.ov.push(id);
+    }
+  }
+  render(); save();
+}
+function autoPlainCorners(){
+  const isF = (x,y)=>{ if(x<0||x>=COLS||y<0||y>=cells.length) return false; return cells[y][x].b==='F'; };
+  for(let y=0;y<cells.length;y++) for(let x=0;x<COLS;x++){
+    const c = cells[y][x]; if(c.b!=='P') continue;
+    const n=isF(x,y-1), sc=isF(x,y+1), w=isF(x-1,y), e=isF(x+1,y);
+    const cs=[['NW',n,w,isF(x-1,y-1)],['NE',n,e,isF(x+1,y-1)],['SW',sc,w,isF(x-1,y+1)],['SE',sc,e,isF(x+1,y+1)]];
+    for(const [nm,a,b,d] of cs){
+      let id=null;
+      if(a&&b) id='p'+nm+'-o'; else if(!a&&!b&&d) id='p'+nm+'-i';
+      if(id && !c.ov.includes(id)) c.ov.push(id);
+    }
+  }
+  render(); save();
+}
+document.getElementById('autoWBtn').onclick = autoWaterCorners;
+document.getElementById('autoPBtn').onclick = autoPlainCorners;
 document.getElementById('fillW').onclick = ()=>{ if(confirm('マップ全体を海にしますか？（今のマップは上書きされます）')) fillAllCells('W'); };
 document.getElementById('fillF').onclick = ()=>{ if(confirm('マップ全体を森にしますか？（今のマップは上書きされます）')) fillAllCells('F'); };
 document.getElementById('fillP').onclick = ()=>{ if(confirm('マップ全体を平地にしますか？（今のマップは上書きされます）')) fillAllCells('P'); };
