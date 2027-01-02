@@ -3,44 +3,64 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>BitBreaker マップエディタ v5（ドラクエ方式）</title>
+<title>BitBreaker マップエディタ v6（素材パレット式）</title>
 <style>
-  html,body{margin:0;padding:0;background:#1d2b1d;color:#e8f2e8;font-family:sans-serif;text-align:center;}
-  h1{font-size:16px;margin:10px 0 2px;}
-  p.note{font-size:12px;color:#b9d2b9;margin:2px 0 8px;padding:0 10px;}
+  html,body{margin:0;padding:0;background:#1d2b1d;color:#e8f2e8;font-family:sans-serif;}
+  #side{position:fixed;left:0;top:0;width:118px;height:100dvh;overflow-y:auto;background:#141f16;border-right:2px solid #3a5a3a;padding:6px 4px 20px;box-sizing:border-box;z-index:10;}
+  #side h2{font-size:11px;margin:8px 2px 4px;color:#cfe8cf;}
+  .pal{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+  .pal button{padding:2px;border:2px solid #3a5a3a;border-radius:6px;background:#223722;cursor:pointer;line-height:1;}
+  .pal button.on{border-color:#ffd83a;background:#4a4420;}
+  .pal button canvas{width:44px;height:44px;image-rendering:pixelated;display:block;margin:0 auto;}
+  .pal button span{font-size:9px;color:#e8f2e8;display:block;margin-top:1px;}
+  .tools1{display:grid;grid-template-columns:1fr;gap:5px;}
+  .tools1 button{font-size:12px;padding:7px 4px;border-radius:6px;border:2px solid #3a5a3a;background:#2c4a2c;color:#fff;cursor:pointer;}
+  .tools1 button.on{border-color:#ffd83a;background:#c9a227;color:#1d2b1d;font-weight:bold;}
+  main{margin-left:118px;padding:8px 6px 20px;text-align:center;}
+  h1{font-size:15px;margin:2px 0;}
+  p.note{font-size:11px;color:#b9d2b9;margin:2px 0 8px;padding:0 4px;}
+  .row{margin:8px 0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
+  .row button{font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #6a8a6a;background:#2c4a2c;color:#fff;cursor:pointer;}
+  .row button.on{background:#c9a227;color:#1d2b1d;border-color:#c9a227;font-weight:bold;}
   #cvwrap{display:flex;justify-content:center;}
-  canvas{width:min(96vw,600px);height:auto;image-rendering:pixelated;background:#000;touch-action:none;border:2px solid #3a5a3a;border-radius:6px;}
-  .row{margin:8px 0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:0 6px;}
-  button{font-size:14px;padding:8px 12px;border-radius:8px;border:1px solid #6a8a6a;background:#2c4a2c;color:#fff;cursor:pointer;}
-  button.on{background:#c9a227;color:#1d2b1d;border-color:#c9a227;font-weight:bold;}
-  textarea{width:min(94vw,600px);height:110px;margin:6px 0 16px;background:#101a10;color:#cfe8cf;border:1px solid #3a5a3a;border-radius:6px;font-size:11px;}
+  #cv{width:min(calc(100vw - 134px),600px);height:auto;image-rendering:pixelated;background:#000;touch-action:none;border:2px solid #3a5a3a;border-radius:6px;}
+  textarea{width:min(94%,600px);height:100px;margin:6px 0 10px;background:#101a10;color:#cfe8cf;border:1px solid #3a5a3a;border-radius:6px;font-size:11px;}
 </style>
 </head>
 <body>
-<h1>🗺️ BitBreaker マップエディタ v5</h1>
-<p class="note">地形（水・平地・森）を塗るだけ。水際と際は自動で補完されます。木はスタンプで置けます。中央8マスがゲーム画面内、左右1マスは画面外です。</p>
+<aside id="side">
+  <h2>道具</h2>
+  <div class="tools1" id="toolsBox">
+    <button data-tool="tree">🌳 木を置く</button>
+    <button data-tool="treeDel">🧹 木を消す</button>
+    <button data-tool="ovClear">⌫ 際を消す</button>
+    <button data-tool="erase">🟩 森に戻す</button>
+  </div>
+  <h2>地面</h2>
+  <div class="pal" id="palBase"></div>
+  <h2>平地の際（地面として置く）</h2>
+  <div class="pal" id="palPlane"></div>
+  <h2>水際（水に重ねる）</h2>
+  <div class="pal" id="palWater"></div>
+</aside>
 
-<div class="row" id="tools">
-  <button data-tool="W">🌊 水</button>
-  <button data-tool="P">🟨 平地</button>
-  <button data-tool="F" class="on">🌲 森（地面）</button>
-  <button data-tool="tree">🌳 木を置く</button>
-  <button data-tool="treeDel">🧹 木を消す</button>
-</div>
-<div class="row">
-  <button id="scatterBtn">🌳 木を自動配置</button>
-  <button id="animBtn" class="on">💧 水アニメ ON</button>
-  <button id="addRowBtn">＋ 行を増やす</button>
-  <button id="delRowBtn">－ 行を減らす</button>
-  <button id="clearBtn">↺ サンプルに戻す</button>
-</div>
-<div id="cvwrap"><canvas id="cv" width="600" height="600"></canvas></div>
-<div class="row">
-  <button id="pngBtn">🖼️ PNGで保存</button>
-  <button id="jsonBtn">📋 マップデータを表示</button>
-  <button id="loadBtn">📥 マップデータを読み込む</button>
-</div>
-<textarea id="jsonBox" placeholder="ここにマップデータ（JSON）が表示されます。読み込む時はここに貼って「読み込む」を押してください。"></textarea>
+<main>
+  <h1>🗺️ BitBreaker マップエディタ v6</h1>
+  <p class="note">左のパレットから素材を選んで、マップに置く手動式です。水際は水の上に何枚でも重ねられます（同じ素材をもう一度タップすると外れます）。角の処理は自由にどうぞ。中央8マスがゲーム画面内、左右1マスは画面外です。</p>
+  <div class="row">
+    <button id="animBtn" class="on">💧 水アニメ ON</button>
+    <button id="addRowBtn">＋ 行を増やす</button>
+    <button id="delRowBtn">－ 行を減らす</button>
+    <button id="sampleBtn">↺ サンプルに戻す</button>
+  </div>
+  <div id="cvwrap"><canvas id="cv" width="600" height="600"></canvas></div>
+  <div class="row">
+    <button id="pngBtn">🖼️ PNGで保存</button>
+    <button id="jsonBtn">📋 マップデータを表示</button>
+    <button id="loadBtn">📥 マップデータを読み込む</button>
+  </div>
+  <textarea id="jsonBox" placeholder="ここにマップデータ（JSON）が表示されます。読み込む時はここに貼って「読み込む」を押してください。"></textarea>
+</main>
 
 <script>
 const T = 60, COLS = 10;
@@ -56,9 +76,8 @@ const FILES = {
 const IMG = {};
 let loaded = 0; const total = Object.keys(FILES).length;
 
-// ---------- バリエーション生成 ----------
 function cnv(w,h){ const c=document.createElement('canvas'); c.width=w; c.height=h; return c; }
-function rot(img,deg){ // 時計回り回転（矩形対応）
+function rot(img,deg){
   const rad = deg*Math.PI/180, swap = (deg%180!==0);
   const c = cnv(swap?img.height:img.width, swap?img.width:img.height);
   const g = c.getContext('2d'); g.imageSmoothingEnabled=false;
@@ -70,7 +89,7 @@ function flip(img,fx,fy){
   g.translate(fx<0?img.width:0, fy<0?img.height:0); g.scale(fx,fy); g.drawImage(img,0,0);
   return c;
 }
-function placeIn60(img, corner){ // 36x36パッチ等を60x60の角に配置（反転含む）
+function placeIn60(img, corner){
   const c = cnv(60,60); const g=c.getContext('2d'); g.imageSmoothingEnabled=false;
   const fx = (corner==='NE'||corner==='SE') ? -1:1, fy = (corner==='SW'||corner==='SE') ? -1:1;
   g.translate(fx<0?60:0, fy<0?60:0); g.scale(fx,fy); g.drawImage(img,0,0);
@@ -85,10 +104,10 @@ function shifted(img,dx,dy){
   g.drawImage(img,dx,dy); g.drawImage(img,dx-60,dy); g.drawImage(img,dx,dy-60); g.drawImage(img,dx-60,dy-60);
   return c;
 }
+function over(bg, fg){ const c=cnv(60,60); const g=c.getContext('2d'); g.imageSmoothingEnabled=false; g.drawImage(bg,0,0); if(fg) g.drawImage(fg,0,0); return c; }
 
-let V = null; // バリエーション一式
+let V = null;
 function buildVariants(){
-  // 水際ストリップ（60x30 → 60x60キャンバスに配置）
   const strip = IMG.wStrip;
   const sN = cnv(60,60); sN.getContext('2d').drawImage(strip,0,0);
   const sS = cnv(60,60); sS.getContext('2d').drawImage(rot(strip,180),0,30);
@@ -104,8 +123,18 @@ function buildVariants(){
     pIn:  {NW:IMG.planeNWi, NE:fullFlip(IMG.planeNWi,'NE'), SW:fullFlip(IMG.planeNWi,'SW'), SE:fullFlip(IMG.planeNWi,'SE')}
   };
 }
+function ovCanvas(id){
+  if(id.length===1) return V.strip[id];
+  if(id.endsWith('-o')) return V.wOut[id.slice(0,2)];
+  return V.wIn[id.slice(0,2)];
+}
+function pCanvas(id){ // 'N' | 'NW-o' | 'NW-i'
+  if(id.length===1) return V.pStr[id];
+  if(id.endsWith('-o')) return V.pOut[id.slice(0,2)];
+  return V.pIn[id.slice(0,2)];
+}
 
-// ---------- マップデータ ----------
+// ---------- データ ----------
 const SAMPLE = [
 "FFFFWFFFFF","FFFFWFFFFF","FFFWWFFFFF","FFFWWWFFFF","FFWWWWWFFF",
 "FFWWWWWFFF","FFWWWWWFFF","FFFWWWFFFF","FFFFWFFFFF","FFFFWFPPPF",
@@ -115,83 +144,117 @@ const SAMPLE = [
 "FFFWWWWFFF","FFFFWWFFFF","FFFFFFFFFF","FFPPFFFFFF","FPPPPFFPPF",
 "FPPPPPPPPF","FFPPPPPPFF","FFFFPPFFFF","FFFFPFFFFF","FFFFPFFFFF","FFFFPFFFFF"
 ];
-let terrain = [], trees = [];
-let tool = 'F', animOn = true, frame = 0;
+// cell: {b:'W'|'P'|'F'|planeVariantId, ov:[overlayIds]}
+let cells = [], trees = [];
+let tool = 'base-F', animOn = true, frame = 0;
 
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
-function scatterTrees(seed){
-  const rnd = mulberry32(seed||1234);
-  trees = [];
-  for(let y=0;y<terrain.length;y++) for(let x=0;x<COLS;x++){
-    if(terrain[y][x]==='F' && rnd()<0.5){
-      trees.push({x:x*60+30+(rnd()*32-16), y:y*60+52+(rnd()*10-5), s:2, flip:rnd()<0.4});
-    }
+function sampleTrees(seed){
+  const rnd = mulberry32(seed||1234); trees = [];
+  for(let y=0;y<SAMPLE.length;y++) for(let x=0;x<COLS;x++){
+    if(SAMPLE[y][x]==='F' && rnd()<0.5) trees.push({x:x*60+30+(rnd()*32-16), y:y*60+52+(rnd()*10-5), s:2, flip:rnd()<0.4});
   }
 }
-function loadSample(){ terrain = SAMPLE.map(r=>r.split('')); scatterTrees(1234); fitCanvas(); save(); }
-function fitCanvas(){ cv.height = terrain.length*60; }
-function save(){ try{ localStorage.setItem('bitbreaker-map-editor-v3', JSON.stringify({terrain:terrain.map(r=>r.join('')), trees})); }catch(e){} }
+function tCell(terrain,y,x){
+  if(y<0||y>=terrain.length) return 'W';
+  if(x<0||x>=COLS) return 'F';
+  return terrain[y][x];
+}
+function loadSample(){
+  const terrain = SAMPLE.map(r=>r.split(''));
+  cells = terrain.map((row,y)=> row.map((t,x)=>{
+    if(t==='W'){
+      const L=(dx,dy)=> tCell(terrain,y+dy,x+dx)!=='W';
+      const n=L(0,-1),s=L(0,1),w=L(-1,0),e=L(1,0), ov=[];
+      if(n)ov.push('N'); if(s)ov.push('S'); if(w)ov.push('W'); if(e)ov.push('E');
+      const cs=[['NW',n,w,L(-1,-1)],['NE',n,e,L(1,-1)],['SW',s,w,L(-1,1)],['SE',s,e,L(1,1)]];
+      for(const [nm,a,b,d] of cs){ if(a&&b) ov.push(nm+'-o'); else if(!a&&!b&&d) ov.push(nm+'-i'); }
+      return {b:'W', ov};
+    }
+    if(t==='P'){
+      const f=(dx,dy)=> tCell(terrain,y+dy,x+dx)==='F';
+      const n=f(0,-1),s=f(0,1),w=f(-1,0),e=f(1,0);
+      let b='P';
+      if(n&&w)b='NW-o'; else if(n&&e)b='NE-o'; else if(s&&w)b='SW-o'; else if(s&&e)b='SE-o';
+      else if(n)b='N'; else if(s)b='S'; else if(w)b='W'; else if(e)b='E';
+      else if(f(-1,-1))b='NW-i'; else if(f(1,-1))b='NE-i'; else if(f(-1,1))b='SW-i'; else if(f(1,1))b='SE-i';
+      return {b, ov:[]};
+    }
+    return {b:'F', ov:[]};
+  }));
+  sampleTrees(1234);
+  fitCanvas(); save();
+}
+function fitCanvas(){ cv.height = cells.length*60; }
+function encodeCell(c){ return c.ov.length? c.b+'+'+c.ov.join('+') : c.b; }
+function decodeCell(s){ const p=s.split('+'); return {b:p[0], ov:p.slice(1)}; }
+function save(){ try{ localStorage.setItem('bitbreaker-map-editor-v6', JSON.stringify({cells:cells.map(r=>r.map(encodeCell)), trees})); }catch(e){} }
 function restore(){
   try{
-    const d = JSON.parse(localStorage.getItem('bitbreaker-map-editor-v3'));
-    if(d && d.terrain && d.terrain.length){ terrain = d.terrain.map(r=>r.split('')); trees = d.trees||[]; fitCanvas(); return true; }
+    const d = JSON.parse(localStorage.getItem('bitbreaker-map-editor-v6'));
+    if(d && d.cells && d.cells.length){ cells = d.cells.map(r=>r.map(decodeCell)); trees = d.trees||[]; fitCanvas(); return true; }
   }catch(e){}
   return false;
 }
 
-// ---------- 補完ロジック ----------
-function cell(x,y){
-  if(y<0||y>=terrain.length) return 'W';        // 上下の画面外は水（川が流れ出る）
-  if(x<0||x>=COLS) return 'F';                  // 左右の画面外は森
-  return terrain[y][x];
+// ---------- パレット ----------
+function thumbBtn(parent, label, draw, onpick){
+  const b = document.createElement('button');
+  const c = cnv(60,60); draw(c.getContext('2d'));
+  b.appendChild(c);
+  const s = document.createElement('span'); s.textContent = label; b.appendChild(s);
+  b.onclick = ()=>{ selectTool(b); onpick(); };
+  parent.appendChild(b);
+  return b;
 }
-const isLand = (x,y)=> cell(x,y)!=='W';
-
-function planeVariant(x,y){
-  const f=(dx,dy)=> cell(x+dx,y+dy)==='F';
-  const n=f(0,-1),s=f(0,1),w=f(-1,0),e=f(1,0);
-  if(n&&w) return V.pOut.NW; if(n&&e) return V.pOut.NE;
-  if(s&&w) return V.pOut.SW; if(s&&e) return V.pOut.SE;
-  if(n) return V.pStr.N; if(s) return V.pStr.S; if(w) return V.pStr.W; if(e) return V.pStr.E;
-  if(f(-1,-1)) return V.pIn.NW; if(f(1,-1)) return V.pIn.NE;
-  if(f(-1,1)) return V.pIn.SW; if(f(1,1)) return V.pIn.SE;
-  return IMG.plane;
+function selectTool(btn){
+  document.querySelectorAll('#side button').forEach(x=>x.classList.remove('on'));
+  btn.classList.add('on');
 }
-function drawWaterOverlays(x,y){
-  const px=x*60, py=y*60;
-  const n=isLand(x,y-1), s=isLand(x,y+1), w=isLand(x-1,y), e=isLand(x+1,y);
-  if(n) ctx.drawImage(V.strip.N,px,py);
-  if(s) ctx.drawImage(V.strip.S,px,py);
-  if(w) ctx.drawImage(V.strip.W,px,py);
-  if(e) ctx.drawImage(V.strip.E,px,py);
-  const corners=[['NW',n,w,isLand(x-1,y-1)],['NE',n,e,isLand(x+1,y-1)],['SW',s,w,isLand(x-1,y+1)],['SE',s,e,isLand(x+1,y+1)]];
-  for(const [name,a,b,diag] of corners){
-    if(a&&b) ctx.drawImage(V.wOut[name],px,py);
-    else if(!a&&!b&&diag) ctx.drawImage(V.wIn[name],px,py);
-  }
+function buildPalette(){
+  const pb = document.getElementById('palBase');
+  thumbBtn(pb,'水', g=>g.drawImage(IMG.water,0,0), ()=> tool='base-W');
+  thumbBtn(pb,'平地', g=>g.drawImage(IMG.plane,0,0), ()=> tool='base-P');
+  const bf = thumbBtn(pb,'森', g=>g.drawImage(IMG.grass,0,0), ()=> tool='base-F');
+  selectTool(bf);
+  const pp = document.getElementById('palPlane');
+  const dirs=[['N','上'],['E','右'],['S','下'],['W','左']];
+  for(const [d,lb] of dirs) thumbBtn(pp,'際・'+lb, g=>g.drawImage(V.pStr[d],0,0), ()=> tool='pvar-'+d);
+  const cors=[['NW','左上'],['NE','右上'],['SW','左下'],['SE','右下']];
+  for(const [d,lb] of cors) thumbBtn(pp,'外角・'+lb, g=>g.drawImage(V.pOut[d],0,0), ()=> tool='pvar-'+d+'-o');
+  for(const [d,lb] of cors) thumbBtn(pp,'内角・'+lb, g=>g.drawImage(V.pIn[d],0,0), ()=> tool='pvar-'+d+'-i');
+  const pw = document.getElementById('palWater');
+  for(const [d,lb] of dirs) thumbBtn(pw,'水際・'+lb, g=>g.drawImage(over(IMG.water, V.strip[d]),0,0), ()=> tool='ov-'+d);
+  for(const [d,lb] of cors) thumbBtn(pw,'外角・'+lb, g=>g.drawImage(over(IMG.water, V.wOut[d]),0,0), ()=> tool='ov-'+d+'-o');
+  for(const [d,lb] of cors) thumbBtn(pw,'内角・'+lb, g=>g.drawImage(over(IMG.water, V.wIn[d]),0,0), ()=> tool='ov-'+d+'-i');
+  document.querySelectorAll('#toolsBox button').forEach(b=>{
+    b.onclick = ()=>{ selectTool(b); tool = b.dataset.tool; };
+  });
 }
 
 // ---------- 描画 ----------
 function render(){
   if(!V) return;
-  const rows = terrain.length;
+  const rows = cells.length;
   ctx.clearRect(0,0,COLS*60,rows*60);
   const waterImg = (animOn && frame===1) ? V.waterB : V.waterA;
   for(let y=0;y<rows;y++) for(let x=0;x<COLS;x++){
-    const t = terrain[y][x], px=x*60, py=y*60;
-    if(t==='W') ctx.drawImage(waterImg,px,py);
-    else if(t==='P') ctx.drawImage(planeVariant(x,y),px,py);
-    else ctx.drawImage(IMG.grass,px,py);
+    const c = cells[y][x], px=x*60, py=y*60;
+    if(c.b==='W') ctx.drawImage(waterImg,px,py);
+    else if(c.b==='F') ctx.drawImage(IMG.grass,px,py);
+    else if(c.b==='P') ctx.drawImage(IMG.plane,px,py);
+    else ctx.drawImage(pCanvas(c.b),px,py);
   }
-  for(let y=0;y<rows;y++) for(let x=0;x<COLS;x++) if(terrain[y][x]==='W') drawWaterOverlays(x,y);
-  // 木（根元が下ほど手前）
+  for(let y=0;y<rows;y++) for(let x=0;x<COLS;x++){
+    const c = cells[y][x];
+    for(const id of c.ov) ctx.drawImage(ovCanvas(id), x*60, y*60);
+  }
   const sorted = trees.slice().sort((a,b)=>a.y-b.y);
   for(const tr of sorted){
     const w=IMG.tree.width*tr.s, h=IMG.tree.height*tr.s;
     ctx.save(); ctx.translate(tr.x,tr.y); if(tr.flip) ctx.scale(-1,1);
     ctx.drawImage(IMG.tree,-w/2,-h,w,h); ctx.restore();
   }
-  // 画面外マスの影と境界線
   ctx.fillStyle='rgba(0,0,0,0.38)';
   ctx.fillRect(0,0,60,rows*60); ctx.fillRect(540,0,60,rows*60);
   ctx.strokeStyle='#ffd83a'; ctx.setLineDash([6,5]); ctx.lineWidth=2;
@@ -208,52 +271,53 @@ function evPos(e){
   const cy = (e.touches? e.touches[0].clientY : e.clientY) - r.top;
   return { x: cx*600/r.width, y: cy*cv.height/r.height };
 }
-function applyTool(p){
+function applyTool(p, fromDrag){
   const cx = Math.floor(p.x/60), cy = Math.floor(p.y/60);
   if(tool==='tree'){
-    trees.push({x:p.x, y:p.y+16, s:2, flip:Math.random()<0.4});
+    if(!fromDrag) trees.push({x:p.x, y:p.y+16, s:2, flip:Math.random()<0.4});
   } else if(tool==='treeDel'){
-    let best=-1, bd=34;
-    trees.forEach((tr,i)=>{ const d=Math.hypot(tr.x-p.x,tr.y-14-p.y); if(d<bd){bd=d;best=i;} });
+    let best=-1, bd=36;
+    trees.forEach((tr,i)=>{ const d=Math.hypot(tr.x-p.x,tr.y-16-p.y); if(d<bd){bd=d;best=i;} });
     if(best>=0) trees.splice(best,1);
   } else {
-    if(cx<0||cx>=COLS||cy<0||cy>=terrain.length) return;
-    if(terrain[cy][cx]!==tool){ terrain[cy][cx]=tool; }
+    if(cx<0||cx>=COLS||cy<0||cy>=cells.length) return;
+    const c = cells[cy][cx];
+    if(tool.startsWith('base-')){ c.b = tool.slice(5); c.ov = []; }
+    else if(tool.startsWith('pvar-')){ c.b = tool.slice(5); c.ov = []; }
+    else if(tool.startsWith('ov-')){
+      const id = tool.slice(3);
+      if(c.b!=='W'){ c.b='W'; c.ov=[]; }
+      const i = c.ov.indexOf(id);
+      if(i>=0){ if(!fromDrag) c.ov.splice(i,1); }
+      else c.ov.push(id);
+    }
+    else if(tool==='ovClear'){ c.ov = []; }
+    else if(tool==='erase'){ c.b='F'; c.ov=[]; }
   }
   render(); save();
 }
-cv.addEventListener('pointerdown', e=>{ painting=true; applyTool(evPos(e)); });
-cv.addEventListener('pointermove', e=>{ if(painting && tool!=='tree' && tool!=='treeDel') applyTool(evPos(e)); });
+cv.addEventListener('pointerdown', e=>{ painting=true; applyTool(evPos(e), false); });
+cv.addEventListener('pointermove', e=>{ if(painting && (tool.startsWith('base-')||tool.startsWith('pvar-')||tool.startsWith('ov-')||tool==='erase')) applyTool(evPos(e), true); });
 window.addEventListener('pointerup', ()=> painting=false);
 
-document.querySelectorAll('#tools button').forEach(b=>{
-  b.onclick = ()=>{
-    document.querySelectorAll('#tools button').forEach(x=>x.classList.remove('on'));
-    b.classList.add('on'); tool = b.dataset.tool;
-  };
-});
-document.getElementById('scatterBtn').onclick = ()=>{ scatterTrees((Math.random()*1e9)|0); render(); save(); };
 document.getElementById('animBtn').onclick = e=>{ animOn=!animOn; e.target.classList.toggle('on',animOn); e.target.textContent = animOn?'💧 水アニメ ON':'💧 水アニメ OFF'; render(); };
-document.getElementById('addRowBtn').onclick = ()=>{ terrain.push(new Array(COLS).fill('F')); fitCanvas(); render(); save(); };
-document.getElementById('delRowBtn').onclick = ()=>{ if(terrain.length>5){ terrain.pop(); fitCanvas(); render(); save(); } };
-document.getElementById('clearBtn').onclick = ()=>{ loadSample(); render(); };
-document.getElementById('pngBtn').onclick = ()=>{
-  const a=document.createElement('a'); a.download='bitbreaker-map.png'; a.href=cv.toDataURL('image/png'); a.click();
-};
+document.getElementById('addRowBtn').onclick = ()=>{ cells.push(Array.from({length:COLS},()=>({b:'F',ov:[]}))); fitCanvas(); render(); save(); };
+document.getElementById('delRowBtn').onclick = ()=>{ if(cells.length>5){ cells.pop(); fitCanvas(); render(); save(); } };
+document.getElementById('sampleBtn').onclick = ()=>{ loadSample(); render(); };
+document.getElementById('pngBtn').onclick = ()=>{ const a=document.createElement('a'); a.download='bitbreaker-map.png'; a.href=cv.toDataURL('image/png'); a.click(); };
 document.getElementById('jsonBtn').onclick = ()=>{
-  document.getElementById('jsonBox').value = JSON.stringify({version:3, cols:COLS, rows:terrain.length, terrain:terrain.map(r=>r.join('')), trees:trees.map(t=>({x:Math.round(t.x),y:Math.round(t.y),s:+t.s.toFixed(2),flip:t.flip}))}, null, 1);
+  document.getElementById('jsonBox').value = JSON.stringify({version:4, cols:COLS, rows:cells.length, cells:cells.map(r=>r.map(encodeCell)), trees:trees.map(t=>({x:Math.round(t.x),y:Math.round(t.y),s:t.s,flip:t.flip}))}, null, 1);
 };
 document.getElementById('loadBtn').onclick = ()=>{
   try{
     const d = JSON.parse(document.getElementById('jsonBox').value);
-    terrain = d.terrain.map(r=>r.split('')); trees = d.trees||[]; fitCanvas(); render(); save();
+    cells = d.cells.map(r=>r.map(decodeCell)); trees = d.trees||[]; fitCanvas(); render(); save();
   }catch(e){ alert('読み込めませんでした。JSONを確認してください。'); }
 };
 
-// ---------- 起動 ----------
 for(const k in FILES){
   const im = new Image();
-  im.onload = ()=>{ IMG[k]=im; if(++loaded===total){ buildVariants(); if(!restore()) loadSample(); render(); } };
+  im.onload = ()=>{ IMG[k]=im; if(++loaded===total){ buildVariants(); buildPalette(); if(!restore()) loadSample(); render(); } };
   im.src = FILES[k];
 }
 </script>
