@@ -267,6 +267,14 @@ function spacer(parent){
   const sp = document.createElement('span'); sp.textContent='　'; b.appendChild(sp);
   parent.appendChild(b);
 }
+function bandThumb(fg){
+  const c = cnv(60,60); const g = c.getContext('2d');
+  g.fillStyle = '#101c10'; g.fillRect(0,0,60,60);
+  g.strokeStyle = '#33502f'; g.lineWidth = 1;
+  for(let i=0;i<=60;i+=10){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,60); g.stroke(); g.beginPath(); g.moveTo(0,i); g.lineTo(60,i); g.stroke(); }
+  if(fg) g.drawImage(fg,0,0);
+  return c;
+}
 function buildPalette(){
   const pb = document.getElementById('palBase');
   thumbBtn(pb,'水', g=>g.drawImage(IMG.water,0,0), ()=> tool='base-W');
@@ -275,18 +283,18 @@ function buildPalette(){
   selectTool(bf);
   const pp = document.getElementById('palPlane');
   const pa = subGrid(pp,'sub3');
-  spacer(pa); thumbBtn(pa,'際・上', g=>g.drawImage(over(IMG.plane, V.pBand.N),0,0), ()=> tool='pb-N'); spacer(pa);
-  thumbBtn(pa,'際・左', g=>g.drawImage(over(IMG.plane, V.pBand.L),0,0), ()=> tool='pb-L'); spacer(pa); thumbBtn(pa,'際・右', g=>g.drawImage(over(IMG.plane, V.pBand.E),0,0), ()=> tool='pb-E');
-  spacer(pa); thumbBtn(pa,'際・下', g=>g.drawImage(over(IMG.plane, V.pBand.S),0,0), ()=> tool='pb-S'); spacer(pa);
+  spacer(pa); thumbBtn(pa,'際・上', g=>g.drawImage(bandThumb(V.pBand.N),0,0), ()=> tool='pb-N'); spacer(pa);
+  thumbBtn(pa,'際・左', g=>g.drawImage(bandThumb(V.pBand.L),0,0), ()=> tool='pb-L'); spacer(pa); thumbBtn(pa,'際・右', g=>g.drawImage(bandThumb(V.pBand.E),0,0), ()=> tool='pb-E');
+  spacer(pa); thumbBtn(pa,'際・下', g=>g.drawImage(bandThumb(V.pBand.S),0,0), ()=> tool='pb-S'); spacer(pa);
   const pc = subGrid(pp,'sub4');
-  thumbBtn(pc,'外角・左上', g=>g.drawImage(over(IMG.plane, V.pBOut.NW),0,0), ()=> tool='pb-NW-o');
-  thumbBtn(pc,'外角・右上', g=>g.drawImage(over(IMG.plane, V.pBOut.NE),0,0), ()=> tool='pb-NE-o');
-  thumbBtn(pc,'内角・左上', g=>g.drawImage(over(IMG.plane, V.pBIn.NW),0,0), ()=> tool='pb-NW-i');
-  thumbBtn(pc,'内角・右上', g=>g.drawImage(over(IMG.plane, V.pBIn.NE),0,0), ()=> tool='pb-NE-i');
-  thumbBtn(pc,'外角・左下', g=>g.drawImage(over(IMG.plane, V.pBOut.SW),0,0), ()=> tool='pb-SW-o');
-  thumbBtn(pc,'外角・右下', g=>g.drawImage(over(IMG.plane, V.pBOut.SE),0,0), ()=> tool='pb-SE-o');
-  thumbBtn(pc,'内角・左下', g=>g.drawImage(over(IMG.plane, V.pBIn.SW),0,0), ()=> tool='pb-SW-i');
-  thumbBtn(pc,'内角・右下', g=>g.drawImage(over(IMG.plane, V.pBIn.SE),0,0), ()=> tool='pb-SE-i');
+  thumbBtn(pc,'外角・左上', g=>g.drawImage(bandThumb(V.pBOut.NW),0,0), ()=> tool='pb-NW-o');
+  thumbBtn(pc,'外角・右上', g=>g.drawImage(bandThumb(V.pBOut.NE),0,0), ()=> tool='pb-NE-o');
+  thumbBtn(pc,'内角・左上', g=>g.drawImage(bandThumb(V.pBIn.NW),0,0), ()=> tool='pb-NW-i');
+  thumbBtn(pc,'内角・右上', g=>g.drawImage(bandThumb(V.pBIn.NE),0,0), ()=> tool='pb-NE-i');
+  thumbBtn(pc,'外角・左下', g=>g.drawImage(bandThumb(V.pBOut.SW),0,0), ()=> tool='pb-SW-o');
+  thumbBtn(pc,'外角・右下', g=>g.drawImage(bandThumb(V.pBOut.SE),0,0), ()=> tool='pb-SE-o');
+  thumbBtn(pc,'内角・左下', g=>g.drawImage(bandThumb(V.pBIn.SW),0,0), ()=> tool='pb-SW-i');
+  thumbBtn(pc,'内角・右下', g=>g.drawImage(bandThumb(V.pBIn.SE),0,0), ()=> tool='pb-SE-i');
   const pw = document.getElementById('palWater');
   const wa = subGrid(pw,'sub3');
   spacer(wa); thumbBtn(wa,'水際・上', g=>g.drawImage(over(IMG.water, V.strip.N),0,0), ()=> tool='ov-N'); spacer(wa);
