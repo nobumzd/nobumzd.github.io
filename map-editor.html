@@ -2,6 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>BitBreaker マップエディタ v6（素材パレット式）</title>
 <style>
@@ -318,7 +321,7 @@ document.getElementById('loadBtn').onclick = ()=>{
 for(const k in FILES){
   const im = new Image();
   im.onload = ()=>{ IMG[k]=im; if(++loaded===total){ buildVariants(); buildPalette(); if(!restore()) loadSample(); render(); } };
-  im.src = FILES[k];
+  im.src = FILES[k] + '?v=20270102a';
 }
 </script>
 </body>
