@@ -55,6 +55,7 @@
     <button id="addRowBtn">＋ 行を増やす</button>
     <button id="delRowBtn">－ 行を減らす</button>
     <button id="sampleBtn">↺ サンプルに戻す</button>
+    <span id="rowInfo" style="font-size:13px;color:#cfe8cf;align-self:center;"></span>
   </div>
   <div class="row">
     <button id="fillW">🌊 全部を海に</button>
@@ -244,6 +245,8 @@ function buildPalette(){
 // ---------- 描画 ----------
 function render(){
   if(!V) return;
+  const ri = document.getElementById('rowInfo');
+  if(ri) ri.textContent = '全' + cells.length + '行（ゲームで約' + Math.round(cells.length*90/125) + '秒ぶん）';
   const rows = cells.length;
   ctx.clearRect(0,0,COLS*60,rows*60);
   const waterImg = (animOn && frame===1) ? V.waterB : V.waterA;
