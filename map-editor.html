@@ -17,6 +17,10 @@
   .pal button canvas{width:46px;height:46px;image-rendering:pixelated;display:block;margin:0 auto;}
   .pal button span{font-size:10px;color:#e8f2e8;display:block;margin-top:1px;}
 
+
+  .sideBtns{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:12px;}
+  .sideBtns button{padding:7px 4px;border:2px solid #3a5a3a;border-radius:6px;background:#223722;color:#e8f2e8;cursor:pointer;font-size:12px;}
+  .sideBtns button.on{border-color:#ffd83a;background:#4a4420;}
   .palFlex{display:flex;gap:6px;align-items:flex-start;}
   .sub{display:grid;gap:5px;}
   .sub3{grid-template-columns:repeat(3,1fr);}
@@ -54,26 +58,24 @@
   <div class="palFlex" id="palPlane"></div>
   <h2>水際（水に重ねる）</h2>
   <div class="palFlex" id="palWater"></div>
-</aside>
-
-<main>
-  <h1>🗺️ BitBreaker マップエディタ v6</h1>
-  <p class="note">左のパレットから素材を選んで、マップに置く手動式です。水際と平地の際は、地面の上に何枚でも重ねられます（同じ素材をもう一度タップすると外れます）。角の処理は自由にどうぞ。中央8マスがゲーム画面内、左右1マスは画面外です。</p>
-  <div class="row">
+  <div class="sideBtns">
     <button id="animBtn" class="on">💧 水アニメ ON</button>
     <button id="addRowBtn">＋ 行を増やす</button>
     <button id="delRowBtn">－ 行を減らす</button>
     <button id="sampleBtn">↺ サンプルに戻す</button>
-    <span id="rowInfo" style="font-size:13px;color:#cfe8cf;align-self:center;"></span>
-  </div>
-  <div class="row">
     <button id="fillW">🌊 全部を海に</button>
     <button id="fillF">🌲 全部を森に</button>
     <button id="fillP">🟨 全部を平地に</button>
     <button id="fillAll">✨ 全部盛り（森＋木びっしり）</button>
     <button id="autoWBtn">🪄 水際の角を自動配置</button>
     <button id="autoPBtn">🪄 平地の際の角を自動配置</button>
+    <span id="rowInfo" style="font-size:13px;color:#cfe8cf;text-align:center;grid-column:1/-1;"></span>
   </div>
+</aside>
+
+<main>
+  <h1>🗺️ BitBreaker マップエディタ v6</h1>
+  <p class="note">左のパレットから素材を選んで、マップに置く手動式です。水際と平地の際は、地面の上に何枚でも重ねられます（同じ素材をもう一度タップすると外れます）。角の処理は自由にどうぞ。中央8マスがゲーム画面内、左右1マスは画面外です。</p>
   <div id="cvwrap"><canvas id="cv" width="600" height="600"></canvas></div>
   <div class="row">
     <button id="pngBtn">🖼️ PNGで保存</button>
