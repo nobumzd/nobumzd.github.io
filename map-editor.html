@@ -16,6 +16,15 @@
   .pal button.on{border-color:#ffd83a;background:#4a4420;}
   .pal button canvas{width:46px;height:46px;image-rendering:pixelated;display:block;margin:0 auto;}
   .pal button span{font-size:10px;color:#e8f2e8;display:block;margin-top:1px;}
+
+  .palFlex{display:flex;gap:6px;align-items:flex-start;}
+  .sub{display:grid;gap:5px;}
+  .sub3{grid-template-columns:repeat(3,1fr);}
+  .sub4{grid-template-columns:repeat(4,1fr);}
+  .palFlex button{padding:2px;border:2px solid #3a5a3a;border-radius:6px;background:#223722;cursor:pointer;line-height:1;}
+  .palFlex button.on{border-color:#ffd83a;background:#4a4420;}
+  .palFlex button canvas{width:40px;height:40px;image-rendering:pixelated;display:block;margin:0 auto;}
+  .palFlex button span{font-size:9px;color:#e8f2e8;display:block;margin-top:1px;}
   .tools1{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
   .tools1 button{font-size:12px;padding:7px 4px;border-radius:6px;border:2px solid #3a5a3a;background:#2c4a2c;color:#fff;cursor:pointer;}
   .tools1 button.on{border-color:#ffd83a;background:#c9a227;color:#1d2b1d;font-weight:bold;}
@@ -42,9 +51,9 @@
   <h2>地面</h2>
   <div class="pal" id="palBase"></div>
   <h2>平地の際（地面として置く）</h2>
-  <div class="pal" id="palPlane"></div>
+  <div class="palFlex" id="palPlane"></div>
   <h2>水際（水に重ねる）</h2>
-  <div class="pal" id="palWater"></div>
+  <div class="palFlex" id="palWater"></div>
 </aside>
 
 <main>
@@ -221,6 +230,15 @@ function selectTool(btn){
   document.querySelectorAll('#side button').forEach(x=>x.classList.remove('on'));
   btn.classList.add('on');
 }
+function subGrid(parent, cls){
+  const d = document.createElement('div'); d.className = 'sub '+cls; parent.appendChild(d); return d;
+}
+function spacer(parent){
+  const b = document.createElement('button'); b.style.visibility='hidden'; b.tabIndex=-1;
+  const c = cnv(60,60); b.appendChild(c);
+  const sp = document.createElement('span'); sp.textContent='　'; b.appendChild(sp);
+  parent.appendChild(b);
+}
 function buildPalette(){
   const pb = document.getElementById('palBase');
   thumbBtn(pb,'水', g=>g.drawImage(IMG.water,0,0), ()=> tool='base-W');
@@ -228,15 +246,33 @@ function buildPalette(){
   const bf = thumbBtn(pb,'森', g=>g.drawImage(IMG.grass,0,0), ()=> tool='base-F');
   selectTool(bf);
   const pp = document.getElementById('palPlane');
-  const dirs=[['N','上'],['E','右'],['S','下'],['W','左']];
-  for(const [d,lb] of dirs) thumbBtn(pp,'際・'+lb, g=>g.drawImage(V.pStr[d],0,0), ()=> tool='pvar-'+d);
-  const cors=[['NW','左上'],['NE','右上'],['SW','左下'],['SE','右下']];
-  for(const [d,lb] of cors) thumbBtn(pp,'外角・'+lb, g=>g.drawImage(V.pOut[d],0,0), ()=> tool='pvar-'+d+'-o');
-  for(const [d,lb] of cors) thumbBtn(pp,'内角・'+lb, g=>g.drawImage(V.pIn[d],0,0), ()=> tool='pvar-'+d+'-i');
+  const pa = subGrid(pp,'sub3');
+  spacer(pa); thumbBtn(pa,'際・上', g=>g.drawImage(V.pStr.N,0,0), ()=> tool='pvar-N'); spacer(pa);
+  thumbBtn(pa,'際・左', g=>g.drawImage(V.pStr.W,0,0), ()=> tool='pvar-W'); spacer(pa); thumbBtn(pa,'際・右', g=>g.drawImage(V.pStr.E,0,0), ()=> tool='pvar-E');
+  spacer(pa); thumbBtn(pa,'際・下', g=>g.drawImage(V.pStr.S,0,0), ()=> tool='pvar-S'); spacer(pa);
+  const pb = subGrid(pp,'sub4');
+  thumbBtn(pb,'外角・左上', g=>g.drawImage(V.pOut.NW,0,0), ()=> tool='pvar-NW-o');
+  thumbBtn(pb,'外角・右上', g=>g.drawImage(V.pOut.NE,0,0), ()=> tool='pvar-NE-o');
+  thumbBtn(pb,'内角・左上', g=>g.drawImage(V.pIn.NW,0,0), ()=> tool='pvar-NW-i');
+  thumbBtn(pb,'内角・右上', g=>g.drawImage(V.pIn.NE,0,0), ()=> tool='pvar-NE-i');
+  thumbBtn(pb,'外角・左下', g=>g.drawImage(V.pOut.SW,0,0), ()=> tool='pvar-SW-o');
+  thumbBtn(pb,'外角・右下', g=>g.drawImage(V.pOut.SE,0,0), ()=> tool='pvar-SE-o');
+  thumbBtn(pb,'内角・左下', g=>g.drawImage(V.pIn.SW,0,0), ()=> tool='pvar-SW-i');
+  thumbBtn(pb,'内角・右下', g=>g.drawImage(V.pIn.SE,0,0), ()=> tool='pvar-SE-i');
   const pw = document.getElementById('palWater');
-  for(const [d,lb] of dirs) thumbBtn(pw,'水際・'+lb, g=>g.drawImage(over(IMG.water, V.strip[d]),0,0), ()=> tool='ov-'+d);
-  for(const [d,lb] of cors) thumbBtn(pw,'外角・'+lb, g=>g.drawImage(over(IMG.water, V.wOut[d]),0,0), ()=> tool='ov-'+d+'-o');
-  for(const [d,lb] of cors) thumbBtn(pw,'内角・'+lb, g=>g.drawImage(over(IMG.water, V.wIn[d]),0,0), ()=> tool='ov-'+d+'-i');
+  const wa = subGrid(pw,'sub3');
+  spacer(wa); thumbBtn(wa,'水際・上', g=>g.drawImage(over(IMG.water, V.strip.N),0,0), ()=> tool='ov-N'); spacer(wa);
+  thumbBtn(wa,'水際・左', g=>g.drawImage(over(IMG.water, V.strip.W),0,0), ()=> tool='ov-W'); spacer(wa); thumbBtn(wa,'水際・右', g=>g.drawImage(over(IMG.water, V.strip.E),0,0), ()=> tool='ov-E');
+  spacer(wa); thumbBtn(wa,'水際・下', g=>g.drawImage(over(IMG.water, V.strip.S),0,0), ()=> tool='ov-S'); spacer(wa);
+  const wb = subGrid(pw,'sub4');
+  thumbBtn(wb,'外角・左上', g=>g.drawImage(over(IMG.water, V.wOut.NW),0,0), ()=> tool='ov-NW-o');
+  thumbBtn(wb,'外角・右上', g=>g.drawImage(over(IMG.water, V.wOut.NE),0,0), ()=> tool='ov-NE-o');
+  thumbBtn(wb,'内角・左上', g=>g.drawImage(over(IMG.water, V.wIn.NW),0,0), ()=> tool='ov-NW-i');
+  thumbBtn(wb,'内角・右上', g=>g.drawImage(over(IMG.water, V.wIn.NE),0,0), ()=> tool='ov-NE-i');
+  thumbBtn(wb,'外角・左下', g=>g.drawImage(over(IMG.water, V.wOut.SW),0,0), ()=> tool='ov-SW-o');
+  thumbBtn(wb,'外角・右下', g=>g.drawImage(over(IMG.water, V.wOut.SE),0,0), ()=> tool='ov-SE-o');
+  thumbBtn(wb,'内角・左下', g=>g.drawImage(over(IMG.water, V.wIn.SW),0,0), ()=> tool='ov-SW-i');
+  thumbBtn(wb,'内角・右下', g=>g.drawImage(over(IMG.water, V.wIn.SE),0,0), ()=> tool='ov-SE-i');
   document.querySelectorAll('#toolsBox button').forEach(b=>{
     b.onclick = ()=>{ selectTool(b); tool = b.dataset.tool; };
   });
