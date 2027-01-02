@@ -137,7 +137,7 @@ function buildVariants(){
     strip: {N:sN, S:sS, E:sE, W:sW},
     wOut: {NW:placeIn60(IMG.wOuter,'NW'), NE:placeIn60(IMG.wOuter,'NE'), SW:placeIn60(IMG.wOuter,'SW'), SE:placeIn60(IMG.wOuter,'SE')},
     wIn:  {NW:IMG.wInner, NE:fullFlip(IMG.wInner,'NE'), SW:fullFlip(IMG.wInner,'SW'), SE:fullFlip(IMG.wInner,'SE')},
-    pStr: {N:IMG.planeN, E:rot(IMG.planeN,90), S:rot(IMG.planeN,180), W:rot(IMG.planeN,270)},
+    pStr: {N:IMG.planeN, E:rot(IMG.planeN,90), S:rot(IMG.planeN,180), L:rot(IMG.planeN,270)},
     pOut: {NW:IMG.planeNWo, NE:fullFlip(IMG.planeNWo,'NE'), SW:fullFlip(IMG.planeNWo,'SW'), SE:fullFlip(IMG.planeNWo,'SE')},
     pIn:  {NW:IMG.planeNWi, NE:fullFlip(IMG.planeNWi,'NE'), SW:fullFlip(IMG.planeNWi,'SW'), SE:fullFlip(IMG.planeNWi,'SE')}
   };
@@ -195,7 +195,7 @@ function loadSample(){
       const n=f(0,-1),s=f(0,1),w=f(-1,0),e=f(1,0);
       let b='P';
       if(n&&w)b='NW-o'; else if(n&&e)b='NE-o'; else if(s&&w)b='SW-o'; else if(s&&e)b='SE-o';
-      else if(n)b='N'; else if(s)b='S'; else if(w)b='W'; else if(e)b='E';
+      else if(n)b='N'; else if(s)b='S'; else if(w)b='L'; else if(e)b='E';
       else if(f(-1,-1))b='NW-i'; else if(f(1,-1))b='NE-i'; else if(f(-1,1))b='SW-i'; else if(f(1,1))b='SE-i';
       return {b, ov:[]};
     }
@@ -207,11 +207,23 @@ function loadSample(){
 function fitCanvas(){ cv.height = cells.length*60; }
 function encodeCell(c){ return c.ov.length? c.b+'+'+c.ov.join('+') : c.b; }
 function decodeCell(s){ const p=s.split('+'); return {b:p[0], ov:p.slice(1)}; }
+
+function fixLegacyWest(){
+  const isPlain = b => b==='P' || (b!=='W' && b!=='F');
+  for(let y=0;y<cells.length;y++) for(let x=0;x<COLS;x++){
+    const c = cells[y][x];
+    if(c.b==='W' && (!c.ov || c.ov.length===0)){
+      const east = x+1<COLS ? cells[y][x+1].b : 'F';
+      const west = x-1>=0 ? cells[y][x-1].b : 'F';
+      if(isPlain(east) && west==='F') c.b='L';
+    }
+  }
+}
 function save(){ try{ localStorage.setItem('bitbreaker-map-editor-v6', JSON.stringify({cells:cells.map(r=>r.map(encodeCell)), trees})); }catch(e){} }
 function restore(){
   try{
     const d = JSON.parse(localStorage.getItem('bitbreaker-map-editor-v6'));
-    if(d && d.cells && d.cells.length){ cells = d.cells.map(r=>r.map(decodeCell)); trees = d.trees||[]; fitCanvas(); return true; }
+    if(d && d.cells && d.cells.length){ cells = d.cells.map(r=>r.map(decodeCell)); trees = d.trees||[]; fixLegacyWest(); fitCanvas(); return true; }
   }catch(e){}
   return false;
 }
@@ -248,7 +260,7 @@ function buildPalette(){
   const pp = document.getElementById('palPlane');
   const pa = subGrid(pp,'sub3');
   spacer(pa); thumbBtn(pa,'際・上', g=>g.drawImage(V.pStr.N,0,0), ()=> tool='pvar-N'); spacer(pa);
-  thumbBtn(pa,'際・左', g=>g.drawImage(V.pStr.W,0,0), ()=> tool='pvar-W'); spacer(pa); thumbBtn(pa,'際・右', g=>g.drawImage(V.pStr.E,0,0), ()=> tool='pvar-E');
+  thumbBtn(pa,'際・左', g=>g.drawImage(V.pStr.L,0,0), ()=> tool='pvar-L'); spacer(pa); thumbBtn(pa,'際・右', g=>g.drawImage(V.pStr.E,0,0), ()=> tool='pvar-E');
   spacer(pa); thumbBtn(pa,'際・下', g=>g.drawImage(V.pStr.S,0,0), ()=> tool='pvar-S'); spacer(pa);
   const pc = subGrid(pp,'sub4');
   thumbBtn(pc,'外角・左上', g=>g.drawImage(V.pOut.NW,0,0), ()=> tool='pvar-NW-o');
@@ -374,7 +386,7 @@ document.getElementById('jsonBtn').onclick = ()=>{
 document.getElementById('loadBtn').onclick = ()=>{
   try{
     const d = JSON.parse(document.getElementById('jsonBox').value);
-    cells = d.cells.map(r=>r.map(decodeCell)); trees = d.trees||[]; fitCanvas(); render(); save();
+    cells = d.cells.map(r=>r.map(decodeCell)); trees = d.trees||[]; fixLegacyWest(); fitCanvas(); render(); save();
   }catch(e){ alert('読み込めませんでした。JSONを確認してください。'); }
 };
 
