@@ -50,11 +50,11 @@ function makeCharred() {
 
 // 木の配置（根元の座標と大きさ）
 const TREE_POS = [
-  [100,155,3],[385,150,2],[40,235,3],[45,345,2],[420,250,3],[435,350,2],
-  [150,395,2],[330,398,3],
-  [80,480,3],[170,505,2],[265,478,3],[360,500,2],[445,470,3],
-  [60,590,2],[155,615,3.0],[250,585,2],[345,620,3],[440,600,2],
-  [110,695,3],[215,690,2],[320,700,3],[420,692,2]
+  [100,155,2],[385,150,2],[40,235,2],[45,345,2],[420,250,2],[435,350,2],
+  [150,395,2],[330,398,2],
+  [80,480,2],[170,505,2],[265,478,2],[360,500,2],[445,470,2],
+  [60,590,2],[155,615,3.0],[250,585,2],[345,620,2],[440,600,2],
+  [110,695,2],[215,690,2],[320,700,2],[420,692,2]
 ];
 let trees = [], scorches = [], particles = [], bombs = [], booms = [];
 let shake = 0;
@@ -98,7 +98,7 @@ function explode(bx, by) {
 }
 
 function spawnFlame(tr) {
-  const w = 20 * tr.s, h = 30 * tr.s;
+  const w = treeImg.width * tr.s, h = treeImg.height * tr.s;
   particles.push({
     x: tr.x + (Math.random() - 0.5) * w * 0.8,
     y: tr.y - Math.random() * h * 0.75 - h * 0.15,
@@ -131,7 +131,7 @@ function update() {
       tr.charT++;
       if (tr.charT > 40) {
         tr.state = 'gone';
-        scorches.push({ x: tr.x, y: tr.y, r: 15 * tr.s * 0.62, seed: tr.seed });
+        scorches.push({ x: tr.x, y: tr.y, r: treeImg.width * tr.s * 0.42, seed: tr.seed });
       }
     }
   }
@@ -140,7 +140,7 @@ function update() {
 }
 
 function drawTree(tr, now) {
-  const w = 20 * tr.s, h = 30 * tr.s;
+  const w = treeImg.width * tr.s, h = treeImg.height * tr.s;
   ctx.save();
   ctx.translate(tr.x, tr.y);
   ctx.rotate(tr.angle);
