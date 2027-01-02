@@ -124,7 +124,7 @@ function scatterTrees(seed){
   trees = [];
   for(let y=0;y<terrain.length;y++) for(let x=0;x<COLS;x++){
     if(terrain[y][x]==='F' && rnd()<0.5){
-      trees.push({x:x*60+30+(rnd()*32-16), y:y*60+52+(rnd()*10-5), s:(rnd()<0.5?2:3), flip:rnd()<0.4});
+      trees.push({x:x*60+30+(rnd()*32-16), y:y*60+52+(rnd()*10-5), s:2, flip:rnd()<0.4});
     }
   }
 }
@@ -187,7 +187,7 @@ function render(){
   // 木（根元が下ほど手前）
   const sorted = trees.slice().sort((a,b)=>a.y-b.y);
   for(const tr of sorted){
-    const w=20*tr.s, h=30*tr.s;
+    const w=IMG.tree.width*tr.s, h=IMG.tree.height*tr.s;
     ctx.save(); ctx.translate(tr.x,tr.y); if(tr.flip) ctx.scale(-1,1);
     ctx.drawImage(IMG.tree,-w/2,-h,w,h); ctx.restore();
   }
@@ -211,7 +211,7 @@ function evPos(e){
 function applyTool(p){
   const cx = Math.floor(p.x/60), cy = Math.floor(p.y/60);
   if(tool==='tree'){
-    trees.push({x:p.x, y:p.y+16, s:3, flip:Math.random()<0.4});
+    trees.push({x:p.x, y:p.y+16, s:2, flip:Math.random()<0.4});
   } else if(tool==='treeDel'){
     let best=-1, bd=34;
     trees.forEach((tr,i)=>{ const d=Math.hypot(tr.x-p.x,tr.y-14-p.y); if(d<bd){bd=d;best=i;} });
