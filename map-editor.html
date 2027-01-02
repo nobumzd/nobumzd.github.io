@@ -59,6 +59,8 @@
   <div class="palFlex" id="palPlane"></div>
   <h2>水際（水に重ねる）</h2>
   <div class="palFlex" id="palWater"></div>
+  <h2>溶岩の際（溶岩に重ねる）</h2>
+  <div class="palFlex" id="palLava"></div>
   <div class="sideBtns">
     <button id="animBtn" class="on">💧 水アニメ ON</button>
     <button id="addRowBtn">＋ 行を増やす</button>
@@ -67,9 +69,11 @@
     <button id="fillW">🌊 全部を海に</button>
     <button id="fillF">🌲 全部を森に</button>
     <button id="fillP">🟨 全部を平地に</button>
+    <button id="fillV">🌋 全部を火山の地面に</button>
     <button id="fillAll">✨ 全部盛り（森＋木びっしり）</button>
     <button id="autoWBtn">🪄 水際を全部自動配置</button>
     <button id="autoPBtn">🪄 平地の際を全部自動配置</button>
+    <button id="autoLBtn">🪄 溶岩の際を全部自動配置</button>
     <span id="rowInfo" style="font-size:13px;color:#cfe8cf;text-align:center;grid-column:1/-1;"></span>
   </div>
 </aside>
@@ -100,6 +104,7 @@ const FILES = {
   wStrip:'water-N.png', wInner:'water-NW-i.png', wOuter:'water-NW-o.png',
   tree:'tree.png', yashi:'yashi.png',
   kazan:'kazan_plane.png', lava:'yougan.png',
+  lStrip:'yougan-N.png', lInner:'yougan-NW-i.png', lOuter:'yougan-NW-o.png',
   bub1:'yougan_01.png', bub2:'yougan_02.png', bub3:'yougan_03.png', bub4:'yougan_04.png', bub5:'yougan_05.png'
 };
 const IMG = {};
@@ -142,6 +147,11 @@ function buildVariants(){
   const sS = cnv(60,60); sS.getContext('2d').drawImage(rot(strip,180),0,30);
   const sE = cnv(60,60); sE.getContext('2d').drawImage(rot(strip,90),30,0);
   const sW = cnv(60,60); sW.getContext('2d').drawImage(rot(strip,270),0,0);
+  const ls = IMG.lStrip;
+  const lN = cnv(60,60); lN.getContext('2d').drawImage(ls,0,0);
+  const lS = cnv(60,60); lS.getContext('2d').drawImage(rot(ls,180),0,30);
+  const lE = cnv(60,60); lE.getContext('2d').drawImage(rot(ls,90),30,0);
+  const lW = cnv(60,60); lW.getContext('2d').drawImage(rot(ls,270),0,0);
   const bs = IMG.pBandN;
   const bN = cnv(60,60); bN.getContext('2d').drawImage(bs,0,0);
   const bS = cnv(60,60); bS.getContext('2d').drawImage(rot(bs,180),0,42);
@@ -154,10 +164,19 @@ function buildVariants(){
     wIn:  {NW:IMG.wInner, NE:fullFlip(IMG.wInner,'NE'), SW:fullFlip(IMG.wInner,'SW'), SE:fullFlip(IMG.wInner,'SE')},
     pBand: {N:bN, S:bS, E:bE, L:bL},
     pBOut: {NW:placeIn60(IMG.pBandNWo,'NW'), NE:placeIn60(IMG.pBandNWo,'NE'), SW:placeIn60(IMG.pBandNWo,'SW'), SE:placeIn60(IMG.pBandNWo,'SE')},
-    pBIn:  {NW:IMG.pBandNWi, NE:fullFlip(IMG.pBandNWi,'NE'), SW:fullFlip(IMG.pBandNWi,'SW'), SE:fullFlip(IMG.pBandNWi,'SE')}
+    pBIn:  {NW:IMG.pBandNWi, NE:fullFlip(IMG.pBandNWi,'NE'), SW:fullFlip(IMG.pBandNWi,'SW'), SE:fullFlip(IMG.pBandNWi,'SE')},
+    lStrip: {N:lN, S:lS, E:lE, W:lW},
+    lOut: {NW:placeIn60(IMG.lOuter,'NW'), NE:placeIn60(IMG.lOuter,'NE'), SW:placeIn60(IMG.lOuter,'SW'), SE:placeIn60(IMG.lOuter,'SE')},
+    lIn:  {NW:IMG.lInner, NE:fullFlip(IMG.lInner,'NE'), SW:fullFlip(IMG.lInner,'SW'), SE:fullFlip(IMG.lInner,'SE')}
   };
 }
 function ovCanvas(id){
+  if(id[0]==='g'){
+    const r = id.slice(1);
+    if(r.length===1) return V.lStrip[r];
+    if(r.endsWith('-o')) return V.lOut[r.slice(0,2)];
+    return V.lIn[r.slice(0,2)];
+  }
   if(id[0]==='p'){
     const r = id.slice(1);
     if(r.length===1) return V.pBand[r];
@@ -309,6 +328,20 @@ function buildPalette(){
   thumbBtn(wb,'外角・右下', g=>g.drawImage(over(IMG.water, V.wOut.SE),0,0), ()=> tool='ov-SE-o');
   thumbBtn(wb,'内角・左下', g=>g.drawImage(over(IMG.water, V.wIn.SW),0,0), ()=> tool='ov-SW-i');
   thumbBtn(wb,'内角・右下', g=>g.drawImage(over(IMG.water, V.wIn.SE),0,0), ()=> tool='ov-SE-i');
+  const pl = document.getElementById('palLava');
+  const la = subGrid(pl,'sub3');
+  spacer(la); thumbBtn(la,'溶岩の際・上', g=>g.drawImage(over(IMG.lava, V.lStrip.N),0,0), ()=> tool='gv-N'); spacer(la);
+  thumbBtn(la,'溶岩の際・左', g=>g.drawImage(over(IMG.lava, V.lStrip.W),0,0), ()=> tool='gv-W'); spacer(la); thumbBtn(la,'溶岩の際・右', g=>g.drawImage(over(IMG.lava, V.lStrip.E),0,0), ()=> tool='gv-E');
+  spacer(la); thumbBtn(la,'溶岩の際・下', g=>g.drawImage(over(IMG.lava, V.lStrip.S),0,0), ()=> tool='gv-S'); spacer(la);
+  const lb = subGrid(pl,'sub4');
+  thumbBtn(lb,'外角・左上', g=>g.drawImage(over(IMG.lava, V.lOut.NW),0,0), ()=> tool='gv-NW-o');
+  thumbBtn(lb,'外角・右上', g=>g.drawImage(over(IMG.lava, V.lOut.NE),0,0), ()=> tool='gv-NE-o');
+  thumbBtn(lb,'内角・左上', g=>g.drawImage(over(IMG.lava, V.lIn.NW),0,0), ()=> tool='gv-NW-i');
+  thumbBtn(lb,'内角・右上', g=>g.drawImage(over(IMG.lava, V.lIn.NE),0,0), ()=> tool='gv-NE-i');
+  thumbBtn(lb,'外角・左下', g=>g.drawImage(over(IMG.lava, V.lOut.SW),0,0), ()=> tool='gv-SW-o');
+  thumbBtn(lb,'外角・右下', g=>g.drawImage(over(IMG.lava, V.lOut.SE),0,0), ()=> tool='gv-SE-o');
+  thumbBtn(lb,'内角・左下', g=>g.drawImage(over(IMG.lava, V.lIn.SW),0,0), ()=> tool='gv-SW-i');
+  thumbBtn(lb,'内角・右下', g=>g.drawImage(over(IMG.lava, V.lIn.SE),0,0), ()=> tool='gv-SE-i');
   document.querySelectorAll('#toolsBox button').forEach(b=>{
     b.onclick = ()=>{ selectTool(b); tool = b.dataset.tool; };
   });
@@ -399,13 +432,20 @@ function applyTool(p, fromDrag){
       if(i>=0){ if(!fromDrag) c.ov.splice(i,1); }
       else c.ov.push(id);
     }
+    else if(tool.startsWith('gv-')){
+      const id = 'g' + tool.slice(3);
+      if(c.b!=='M'){ c.b='M'; c.ov=[]; }
+      const i = c.ov.indexOf(id);
+      if(i>=0){ if(!fromDrag) c.ov.splice(i,1); }
+      else c.ov.push(id);
+    }
     else if(tool==='ovClear'){ c.ov = []; }
     else if(tool==='erase'){ c.b='F'; c.ov=[]; }
   }
   render(); save();
 }
 cv.addEventListener('pointerdown', e=>{ painting=true; applyTool(evPos(e), false); });
-cv.addEventListener('pointermove', e=>{ if(painting && (tool.startsWith('base-')||tool.startsWith('pb-')||tool.startsWith('ov-')||tool==='erase')) applyTool(evPos(e), true); });
+cv.addEventListener('pointermove', e=>{ if(painting && (tool.startsWith('base-')||tool.startsWith('pb-')||tool.startsWith('ov-')||tool.startsWith('gv-')||tool==='erase')) applyTool(evPos(e), true); });
 window.addEventListener('pointerup', ()=> painting=false);
 
 document.getElementById('animBtn').onclick = e=>{ animOn=!animOn; e.target.classList.toggle('on',animOn); e.target.textContent = animOn?'💧 水アニメ ON':'💧 水アニメ OFF'; render(); };
@@ -449,11 +489,22 @@ function autoPlainShores(){
   }
   render(); save();
 }
+function autoLavaShores(){
+  if(!confirm('溶岩のマス全部の際を、周りの地面を見て置き直しますか？')) return;
+  const isLand=(x,y)=>{ if(y<0||y>=cells.length) return false; if(x<0||x>=COLS) return true; return cells[y][x].b!=='M'; };
+  for(let y=0;y<cells.length;y++) for(let x=0;x<COLS;x++){
+    const c=cells[y][x]; if(c.b!=='M') continue;
+    c.ov = shoreSet(isLand,x,y).map(id=>'g'+id);
+  }
+  render(); save();
+}
 document.getElementById('autoWBtn').onclick = autoWaterShores;
 document.getElementById('autoPBtn').onclick = autoPlainShores;
+document.getElementById('autoLBtn').onclick = autoLavaShores;
 document.getElementById('fillW').onclick = ()=>{ if(confirm('マップ全体を海にしますか？（今のマップは上書きされます）')) fillAllCells('W'); };
 document.getElementById('fillF').onclick = ()=>{ if(confirm('マップ全体を森にしますか？（今のマップは上書きされます）')) fillAllCells('F'); };
 document.getElementById('fillP').onclick = ()=>{ if(confirm('マップ全体を平地にしますか？（今のマップは上書きされます）')) fillAllCells('P'); };
+document.getElementById('fillV').onclick = ()=>{ if(confirm('マップ全体を火山の地面にしますか？（今のマップは上書きされます）')) fillAllCells('V'); };
 document.getElementById('fillAll').onclick = ()=>{ if(confirm('全部盛り（全て森＋木びっしり）にしますか？（今のマップは上書きされます）')){ fillAllCells('F'); scatterOnForest(0.9); render(); save(); } };
 document.getElementById('sampleBtn').onclick = ()=>{ loadSample(); render(); };
 document.getElementById('pngBtn').onclick = ()=>{ const a=document.createElement('a'); a.download='bitbreaker-map.png'; a.href=cv.toDataURL('image/png'); a.click(); };
