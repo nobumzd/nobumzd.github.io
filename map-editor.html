@@ -49,7 +49,8 @@
   <div class="tools1" id="toolsBox">
     <button data-tool="tree">🌳 木を置く</button>
     <button data-tool="palm">🌴 ヤシを置く</button>
-    <button data-tool="treeDel">🧹 木・ヤシを消す</button>
+    <button data-tool="stone">🪨 岩を置く</button>
+    <button data-tool="treeDel">🧹 木・ヤシ・岩を消す</button>
     <button data-tool="ovClear">⌫ 際を消す</button>
     <button data-tool="erase">🟩 森に戻す</button>
   </div>
@@ -102,7 +103,7 @@ const FILES = {
   water:'sp-7.png', grass:'sp-2.png', plane:'plane.png',
   pBandN:'tiles/plane-band-N.png', pBandNWi:'tiles/plane-band-NW-i.png', pBandNWo:'tiles/plane-band-NW-o.png',
   wStrip:'water-N.png', wInner:'water-NW-i.png', wOuter:'water-NW-o.png',
-  tree:'tree.png', yashi:'yashi.png',
+  tree:'tree.png', yashi:'yashi.png', stone:'kazan_stone.png',
   kazan:'kazan_plane.png', lava:'yougan.png',
   lStrip:'yougan-N.png', lInner:'yougan-NW-i.png', lOuter:'yougan-NW-o.png',
   bub1:'yougan_01.png', bub2:'yougan_02.png', bub3:'yougan_03.png', bub4:'yougan_04.png', bub5:'yougan_05.png'
@@ -383,7 +384,7 @@ function render(){
   }
   const sorted = trees.slice().sort((a,b)=>a.y-b.y);
   for(const tr of sorted){
-    const img = tr.k==='palm' ? IMG.yashi : IMG.tree;
+    const img = tr.k==='palm' ? IMG.yashi : (tr.k==='stone' ? IMG.stone : IMG.tree);
     const w=img.width, h=img.height;
     ctx.save(); ctx.translate(tr.x,tr.y); if(tr.flip) ctx.scale(-1,1);
     ctx.drawImage(img,-w/2,-h,w,h); ctx.restore();
@@ -410,6 +411,8 @@ function applyTool(p, fromDrag){
     if(!fromDrag) trees.push({x:p.x, y:p.y+16, s:2, flip:Math.random()<0.4});
   } else if(tool==='palm'){
     if(!fromDrag) trees.push({x:p.x, y:p.y+16, s:2, flip:Math.random()<0.4, k:'palm'});
+  } else if(tool==='stone'){
+    if(!fromDrag) trees.push({x:p.x, y:p.y+16, s:2, flip:Math.random()<0.4, k:'stone'});
   } else if(tool==='treeDel'){
     let best=-1, bd=36;
     trees.forEach((tr,i)=>{ const d=Math.hypot(tr.x-p.x,tr.y-16-p.y); if(d<bd){bd=d;best=i;} });
