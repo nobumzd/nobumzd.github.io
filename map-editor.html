@@ -196,21 +196,12 @@ function loadSample(){
   const terrain = SAMPLE.map(r=>r.split(''));
   cells = terrain.map((row,y)=> row.map((t,x)=>{
     if(t==='W'){
-      const L=(dx,dy)=> tCell(terrain,y+dy,x+dx)!=='W';
-      const n=L(0,-1),s=L(0,1),w=L(-1,0),e=L(1,0), ov=[];
-      if(n)ov.push('N'); if(s)ov.push('S'); if(w)ov.push('W'); if(e)ov.push('E');
-      const cs=[['NW',n,w,L(-1,-1)],['NE',n,e,L(1,-1)],['SW',s,w,L(-1,1)],['SE',s,e,L(1,1)]];
-      for(const [nm,a,b,d] of cs){ if(a&&b) ov.push(nm+'-o'); else if(!a&&!b&&d) ov.push(nm+'-i'); }
-      return {b:'W', ov};
+      return {b:'W', ov: shoreSet((xx,yy)=> tCell(terrain,yy,xx)!=='W', x, y)};
     }
     if(t==='P'){
       const f=(dx,dy)=> tCell(terrain,y+dy,x+dx)==='F';
       const n=f(0,-1),s=f(0,1),w=f(-1,0),e=f(1,0);
-      let v=null;
-      if(n&&w)v='NW-o'; else if(n&&e)v='NE-o'; else if(s&&w)v='SW-o'; else if(s&&e)v='SE-o';
-      else if(n)v='N'; else if(s)v='S'; else if(w)v='L'; else if(e)v='E';
-      else if(f(-1,-1))v='NW-i'; else if(f(1,-1))v='NE-i'; else if(f(-1,1))v='SW-i'; else if(f(1,1))v='SE-i';
-      return {b:'P', ov: v? ['p'+v] : []};
+      return {b:'P', ov: shoreSet((xx,yy)=> tCell(terrain,yy,xx)==='F', x, y).map(id=>'p'+(id==='W'?'L':id))};
     }
     return {b:'F', ov:[]};
   }));
@@ -409,12 +400,13 @@ function scatterOnForest(density){
   }
 }
 function shoreSet(isLand, x, y){
-  const n=isLand(x,y-1), sc=isLand(x,y+1), w=isLand(x-1,y), e=isLand(x+1,y);
-  const out=[];
-  if(n)out.push('N'); if(sc)out.push('S'); if(w)out.push('W'); if(e)out.push('E');
-  const cs=[['NW',n,w,isLand(x-1,y-1)],['NE',n,e,isLand(x+1,y-1)],['SW',sc,w,isLand(x-1,y+1)],['SE',sc,e,isLand(x+1,y+1)]];
-  for(const [nm,a,b,d] of cs){ if(a&&b) out.push(nm+'-o'); else if(!a&&!b&&d) out.push(nm+'-i'); }
-  return out;
+  const land = {N:isLand(x,y-1), S:isLand(x,y+1), W:isLand(x-1,y), E:isLand(x+1,y)};
+  const corners = [], covered = new Set();
+  const cm = [['NW','N','W',isLand(x-1,y-1)],['NE','N','E',isLand(x+1,y-1)],['SW','S','W',isLand(x-1,y+1)],['SE','S','E',isLand(x+1,y+1)]];
+  for(const [nm,d1,d2] of cm){ if(land[d1] && land[d2]){ corners.push(nm+'-i'); covered.add(d1); covered.add(d2); } }
+  for(const [nm,d1,d2,dg] of cm){ if(corners.includes(nm+'-i')) continue; if(!land[d1] && !land[d2] && dg) corners.push(nm+'-o'); }
+  const strips = ['N','S','W','E'].filter(d=> land[d] && !covered.has(d));
+  return strips.concat(corners);
 }
 function autoWaterShores(){
   if(!confirm('水のマス全部の水際を、周りの地面を見て置き直しますか？（水の上に重ねた平地の帯は残ります）')) return;
@@ -430,7 +422,7 @@ function autoPlainShores(){
   const isF=(x,y)=>{ if(y<0||y>=cells.length) return false; if(x<0||x>=COLS) return true; return cells[y][x].b==='F'; };
   for(let y=0;y<cells.length;y++) for(let x=0;x<COLS;x++){
     const c=cells[y][x]; if(c.b!=='P') continue;
-    c.ov = c.ov.filter(id=>id[0]!=='p').concat(shoreSet(isF,x,y).map(id=>'p'+id));
+    c.ov = c.ov.filter(id=>id[0]!=='p').concat(shoreSet(isF,x,y).map(id=>'p'+(id==='W'?'L':id)));
   }
   render(); save();
 }
