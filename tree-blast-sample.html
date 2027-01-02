@@ -2,6 +2,9 @@
 <html lang="ja">
 <head>
 <meta charset="UTF-8">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>BitBreaker 木と爆風サンプル</title>
 <style>
@@ -29,8 +32,8 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 ctx.imageSmoothingEnabled = false;
 const W = 480, H = 720;
 
-const groundImg = new Image(); groundImg.src = 'ground.png';
-const treeImg = new Image(); treeImg.src = 'tree.png';
+const groundImg = new Image(); groundImg.src = 'ground.png?v=20270102a';
+const treeImg = new Image(); treeImg.src = 'tree.png?v=20270102a';
 let charImg = null; // 黒焦げ版を自動生成
 
 function makeCharred() {
