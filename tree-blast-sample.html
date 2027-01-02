@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>BitBreaker 木と爆風サンプル</title>
+<style>
+  html,body{margin:0;padding:0;background:#14251a;color:#e8f2e8;font-family:sans-serif;text-align:center;}
+  h1{font-size:16px;margin:10px 0 4px;}
+  p{font-size:12px;color:#b9d2b9;margin:2px 0 8px;padding:0 10px;}
+  #wrap{display:flex;justify-content:center;}
+  canvas{width:min(96vw,480px);height:auto;image-rendering:pixelated;background:#000;touch-action:none;border:2px solid #3a5a3a;border-radius:6px;}
+  .btns{margin:10px 0 18px;display:flex;gap:10px;justify-content:center;}
+  button{font-size:16px;padding:10px 18px;border-radius:8px;border:1px solid #6a8a6a;background:#2c4a2c;color:#fff;cursor:pointer;}
+  button:active{background:#3c6a3c;}
+</style>
+</head>
+<body>
+<h1>🌲 木と爆風サンプル</h1>
+<p>マップをタップすると、そこに爆弾が落ちます。近い木は燃えて焼け跡が残り、少し離れた木は爆風で傾きます。</p>
+<div id="wrap"><canvas id="cv" width="480" height="720"></canvas></div>
+<div class="btns">
+  <button id="bombBtn">💣 爆弾を落とす</button>
+  <button id="resetBtn">↺ リセット</button>
+</div>
+
+<script>
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+const W = 480, H = 720;
+
+const groundImg = new Image(); groundImg.src = 'ground.png';
+const treeImg = new Image(); treeImg.src = 'tree.png';
+let charImg = null; // 黒焦げ版を自動生成
+
+function makeCharred() {
+  const c = document.createElement('canvas'); c.width = treeImg.width; c.height = treeImg.height;
+  const g = c.getContext('2d');
+  g.drawImage(treeImg, 0, 0);
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#241a12'; g.fillRect(0, 0, c.width, c.height);
+  // 焦げのムラ
+  g.globalCompositeOperation = 'source-atop';
+  for (let i = 0; i < 40; i++) {
+    g.fillStyle = 'rgba(0,0,0,' + (0.15 + Math.random() * 0.3) + ')';
+    g.fillRect(Math.random() * c.width, Math.random() * c.height, 2, 2);
+  }
+  charImg = c;
+}
+
+// 木の配置（根元の座標と大きさ）
+const TREE_POS = [
+  [100,155,2.6],[385,150,2.4],[40,235,2.8],[45,345,2.3],[420,250,2.7],[435,350,2.4],
+  [150,395,2.5],[330,398,2.8],
+  [80,480,2.9],[170,505,2.4],[265,478,2.7],[360,500,2.5],[445,470,2.8],
+  [60,590,2.5],[155,615,3.0],[250,585,2.4],[345,620,2.8],[440,600,2.5],
+  [110,695,2.7],[215,690,2.5],[320,700,2.9],[420,692,2.4]
+];
+let trees = [], scorches = [], particles = [], bombs = [], booms = [];
+let shake = 0;
+
+function reset() {
+  trees = TREE_POS.map((p, i) => ({
+    x: p[0], y: p[1], s: p[2], flip: i % 3 === 2,
+    angle: 0, vel: 0, rest: 0,          // 傾き（ラジアン）
+    state: 'normal',                     // normal | burning | charred | gone
+    burnT: 0, charT: 0, seed: Math.random() * 1000
+  }));
+  scorches = []; particles = []; bombs = []; booms = [];
+}
+reset();
+
+function dropBomb(x, y) { bombs.push({ x, y, t: 0 }); }
+
+function explode(bx, by) {
+  booms.push({ x: bx, y: by, t: 0 });
+  shake = 10;
+  for (let i = 0; i < 46; i++) {
+    const a = Math.random() * Math.PI * 2, sp = 1 + Math.random() * 4.2;
+    particles.push({ x: bx, y: by, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, t: 0, life: 26 + Math.random() * 22, kind: 'spark', size: 2 + Math.random() * 3 });
+  }
+  const R_BURN = 100, R_TILT = 180;
+  for (const tr of trees) {
+    if (tr.state === 'gone') continue;
+    const dx = tr.x - bx, dy = (tr.y - 14) - by;
+    const d = Math.hypot(dx, dy);
+    if (d <= R_BURN && tr.state === 'normal') {
+      tr.state = 'burning'; tr.burnT = 0;
+      // 爆風の向きにも少し倒れる
+      tr.vel += (dx >= 0 ? 1 : -1) * 0.06;
+    } else if (d <= R_TILT) {
+      const power = (1 - d / R_TILT);
+      const dir = dx >= 0 ? 1 : -1;
+      tr.vel += dir * power * 0.55;                       // 吹き飛ぶ向きに勢い
+      tr.rest = dir * power * 0.30;                       // 残る傾き（最大約17°）
+    }
+  }
+}
+
+function spawnFlame(tr) {
+  const w = 20 * tr.s, h = 30 * tr.s;
+  particles.push({
+    x: tr.x + (Math.random() - 0.5) * w * 0.8,
+    y: tr.y - Math.random() * h * 0.75 - h * 0.15,
+    vx: (Math.random() - 0.5) * 0.4, vy: -0.8 - Math.random() * 0.9,
+    t: 0, life: 14 + Math.random() * 12,
+    kind: Math.random() < 0.75 ? 'flame' : 'smoke', size: 3 + Math.random() * 5
+  });
+}
+
+function update() {
+  // 落下中の爆弾
+  for (const b of bombs) { b.t++; if (b.t >= 26) { explode(b.x, b.y); b.done = true; } }
+  bombs = bombs.filter(b => !b.done);
+  for (const bo of booms) bo.t++;
+  booms = booms.filter(bo => bo.t < 30);
+  if (shake > 0) shake *= 0.88;
+
+  for (const tr of trees) {
+    // 傾きのバネ物理
+    const k = 0.045, damp = 0.90;
+    tr.vel += (tr.rest - tr.angle) * k;
+    tr.vel *= damp;
+    tr.angle += tr.vel;
+
+    if (tr.state === 'burning') {
+      tr.burnT++;
+      spawnFlame(tr); spawnFlame(tr);
+      if (tr.burnT > 80) { tr.state = 'charred'; tr.charT = 0; }
+    } else if (tr.state === 'charred') {
+      tr.charT++;
+      if (tr.charT > 40) {
+        tr.state = 'gone';
+        scorches.push({ x: tr.x, y: tr.y, r: 15 * tr.s * 0.62, seed: tr.seed });
+      }
+    }
+  }
+  for (const p of particles) { p.t++; p.x += p.vx; p.y += p.vy; if (p.kind === 'spark') p.vy += 0.06; }
+  particles = particles.filter(p => p.t < p.life);
+}
+
+function drawTree(tr, now) {
+  const w = 20 * tr.s, h = 30 * tr.s;
+  ctx.save();
+  ctx.translate(tr.x, tr.y);
+  ctx.rotate(tr.angle);
+  if (tr.flip) ctx.scale(-1, 1);
+  let img = treeImg, alpha = 1;
+  if (tr.state === 'burning') {
+    // 燃えるにつれて焦げ版へ寄せる
+    const f = Math.min(1, tr.burnT / 70);
+    ctx.drawImage(treeImg, -w / 2, -h, w, h);
+    ctx.globalAlpha = f;
+    img = charImg;
+  } else if (tr.state === 'charred') {
+    img = charImg; alpha = Math.max(0, 1 - tr.charT / 40);
+    ctx.globalAlpha = alpha;
+  }
+  if (!(tr.state === 'burning')) ctx.drawImage(img, -w / 2, -h, w, h);
+  else ctx.drawImage(img, -w / 2, -h, w, h);
+  ctx.globalAlpha = 1;
+  // 燃焼中の炎の光
+  if (tr.state === 'burning') {
+    const fl = 0.25 + Math.sin(now / 60 + tr.seed) * 0.08;
+    const grd = ctx.createRadialGradient(0, -h * 0.55, 2, 0, -h * 0.55, w * 0.95);
+    grd.addColorStop(0, 'rgba(255,150,40,' + fl + ')');
+    grd.addColorStop(1, 'rgba(255,80,0,0)');
+    ctx.fillStyle = grd;
+    ctx.fillRect(-w, -h * 1.6, w * 2, h * 1.8);
+  }
+  ctx.restore();
+}
+
+function draw(now) {
+  ctx.clearRect(0, 0, W, H);
+  ctx.save();
+  if (shake > 0.4) ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+  if (groundImg.complete) ctx.drawImage(groundImg, 0, 0, W, H);
+
+  // 焼け跡（地面レイヤー）
+  for (const sc of scorches) {
+    ctx.save();
+    ctx.translate(sc.x, sc.y);
+    for (let i = 0; i < 6; i++) {
+      const a = (sc.seed + i * 61) % (Math.PI * 2), rr = sc.r * 0.45;
+      const gx = Math.cos(a) * rr * 0.5, gy = Math.sin(a) * rr * 0.22;
+      const g = ctx.createRadialGradient(gx, gy, 1, gx, gy, sc.r * (0.55 + (i % 3) * 0.16));
+      g.addColorStop(0, 'rgba(18,12,8,0.85)');
+      g.addColorStop(0.7, 'rgba(30,20,12,0.55)');
+      g.addColorStop(1, 'rgba(30,20,12,0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.ellipse(gx, gy, sc.r, sc.r * 0.42, 0, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  // 木（根元が下にあるものほど手前）
+  const sorted = trees.filter(t => t.state !== 'gone').slice().sort((a, b) => a.y - b.y);
+  for (const tr of sorted) drawTree(tr, now);
+
+  // 落下中の爆弾と影
+  for (const b of bombs) {
+    const f = b.t / 26, by = b.y - (1 - f) * 320;
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath(); ctx.ellipse(b.x, b.y, 6 + f * 9, (6 + f * 9) * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1c1c22';
+    ctx.beginPath(); ctx.arc(b.x, by, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e33'; ctx.fillRect(b.x - 2, by - 15, 4, 6);
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.arc(b.x - 3.5, by - 3.5, 2.6, 0, Math.PI * 2); ctx.fill();
+  }
+
+  // 爆発
+  for (const bo of booms) {
+    const f = bo.t / 30;
+    ctx.globalAlpha = 1 - f;
+    ctx.fillStyle = '#fff6d8';
+    ctx.beginPath(); ctx.arc(bo.x, bo.y, 14 + f * 60, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffb03a'; ctx.lineWidth = 5 * (1 - f) + 1;
+    ctx.beginPath(); ctx.arc(bo.x, bo.y, 10 + f * 165, 0, Math.PI * 2); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+
+  // パーティクル
+  for (const p of particles) {
+    const f = p.t / p.life;
+    if (p.kind === 'flame') {
+      ctx.fillStyle = f < 0.5 ? 'rgba(255,170,50,' + (1 - f) + ')' : 'rgba(230,70,20,' + (1 - f) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size * (1 - f * 0.5), 0, Math.PI * 2); ctx.fill();
+    } else if (p.kind === 'smoke') {
+      ctx.fillStyle = 'rgba(50,45,40,' + (0.4 * (1 - f)) + ')';
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size + f * 7, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(255,210,110,' + (1 - f) + ')';
+      ctx.fillRect(p.x - p.size / 2, p.y - p.size / 2, p.size, p.size);
+    }
+  }
+  ctx.restore();
+}
+
+function loop(now) { update(); draw(now || 0); requestAnimationFrame(loop); }
+let started = false;
+function tryStart() { if (treeImg.complete && groundImg.complete && !started) { makeCharred(); started = true; requestAnimationFrame(loop); } }
+treeImg.onload = tryStart; groundImg.onload = tryStart; tryStart();
+
+function canvasPos(e) {
+  const r = cv.getBoundingClientRect();
+  const cx = (e.touches ? e.touches[0].clientX : e.clientX) - r.left;
+  const cy = (e.touches ? e.touches[0].clientY : e.clientY) - r.top;
+  return { x: cx * W / r.width, y: cy * H / r.height };
+}
+cv.addEventListener('pointerdown', e => { const p = canvasPos(e); dropBomb(p.x, p.y); });
+document.getElementById('bombBtn').onclick = () => dropBomb(250 + (Math.random() - 0.5) * 60, 590 + (Math.random() - 0.5) * 40);
+document.getElementById('resetBtn').onclick = reset;
+</script>
+</body>
+</html>
