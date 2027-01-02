@@ -56,6 +56,12 @@
     <button id="delRowBtn">－ 行を減らす</button>
     <button id="sampleBtn">↺ サンプルに戻す</button>
   </div>
+  <div class="row">
+    <button id="fillW">🌊 全部を海に</button>
+    <button id="fillF">🌲 全部を森に</button>
+    <button id="fillP">🟨 全部を平地に</button>
+    <button id="fillAll">✨ 全部盛り（森＋木びっしり）</button>
+  </div>
   <div id="cvwrap"><canvas id="cv" width="600" height="600"></canvas></div>
   <div class="row">
     <button id="pngBtn">🖼️ PNGで保存</button>
@@ -306,6 +312,21 @@ window.addEventListener('pointerup', ()=> painting=false);
 document.getElementById('animBtn').onclick = e=>{ animOn=!animOn; e.target.classList.toggle('on',animOn); e.target.textContent = animOn?'💧 水アニメ ON':'💧 水アニメ OFF'; render(); };
 document.getElementById('addRowBtn').onclick = ()=>{ cells.push(Array.from({length:COLS},()=>({b:'F',ov:[]}))); fitCanvas(); render(); save(); };
 document.getElementById('delRowBtn').onclick = ()=>{ if(cells.length>5){ cells.pop(); fitCanvas(); render(); save(); } };
+function fillAllCells(b){
+  cells = cells.map(row=> row.map(()=>({b, ov:[]})));
+  trees = [];
+  render(); save();
+}
+function scatterOnForest(density){
+  const rnd = mulberry32((Math.random()*1e9)|0); trees = [];
+  for(let y=0;y<cells.length;y++) for(let x=0;x<COLS;x++){
+    if(cells[y][x].b==='F' && rnd()<density) trees.push({x:x*60+30+(rnd()*32-16), y:y*60+52+(rnd()*10-5), s:2, flip:rnd()<0.4});
+  }
+}
+document.getElementById('fillW').onclick = ()=>{ if(confirm('マップ全体を海にしますか？（今のマップは上書きされます）')) fillAllCells('W'); };
+document.getElementById('fillF').onclick = ()=>{ if(confirm('マップ全体を森にしますか？（今のマップは上書きされます）')) fillAllCells('F'); };
+document.getElementById('fillP').onclick = ()=>{ if(confirm('マップ全体を平地にしますか？（今のマップは上書きされます）')) fillAllCells('P'); };
+document.getElementById('fillAll').onclick = ()=>{ if(confirm('全部盛り（全て森＋木びっしり）にしますか？（今のマップは上書きされます）')){ fillAllCells('F'); scatterOnForest(0.9); render(); save(); } };
 document.getElementById('sampleBtn').onclick = ()=>{ loadSample(); render(); };
 document.getElementById('pngBtn').onclick = ()=>{ const a=document.createElement('a'); a.download='bitbreaker-map.png'; a.href=cv.toDataURL('image/png'); a.click(); };
 document.getElementById('jsonBtn').onclick = ()=>{
