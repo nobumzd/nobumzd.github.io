@@ -9,24 +9,24 @@
 <title>BitBreaker マップエディタ v6（素材パレット式）</title>
 <style>
   html,body{margin:0;padding:0;background:#1d2b1d;color:#e8f2e8;font-family:sans-serif;}
-  #side{position:fixed;left:0;top:0;width:184px;height:100dvh;overflow-y:auto;background:#141f16;border-right:2px solid #3a5a3a;padding:6px 4px 20px;box-sizing:border-box;z-index:10;}
+  #side{position:fixed;left:0;top:0;width:380px;height:100dvh;overflow-y:auto;background:#141f16;border-right:2px solid #3a5a3a;padding:6px 4px 20px;box-sizing:border-box;z-index:10;}
   #side h2{font-size:11px;margin:8px 2px 4px;color:#cfe8cf;}
-  .pal{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
+  .pal{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;}
   .pal button{padding:2px;border:2px solid #3a5a3a;border-radius:6px;background:#223722;cursor:pointer;line-height:1;}
   .pal button.on{border-color:#ffd83a;background:#4a4420;}
-  .pal button canvas{width:58px;height:58px;image-rendering:pixelated;display:block;margin:0 auto;}
+  .pal button canvas{width:46px;height:46px;image-rendering:pixelated;display:block;margin:0 auto;}
   .pal button span{font-size:10px;color:#e8f2e8;display:block;margin-top:1px;}
-  .tools1{display:grid;grid-template-columns:1fr;gap:5px;}
+  .tools1{display:grid;grid-template-columns:1fr 1fr;gap:5px;}
   .tools1 button{font-size:12px;padding:7px 4px;border-radius:6px;border:2px solid #3a5a3a;background:#2c4a2c;color:#fff;cursor:pointer;}
   .tools1 button.on{border-color:#ffd83a;background:#c9a227;color:#1d2b1d;font-weight:bold;}
-  main{margin-left:184px;padding:8px 6px 20px;text-align:center;}
+  main{margin-left:380px;padding:8px 6px 20px;text-align:center;}
   h1{font-size:15px;margin:2px 0;}
   p.note{font-size:11px;color:#b9d2b9;margin:2px 0 8px;padding:0 4px;}
   .row{margin:8px 0;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;}
   .row button{font-size:13px;padding:8px 11px;border-radius:8px;border:1px solid #6a8a6a;background:#2c4a2c;color:#fff;cursor:pointer;}
   .row button.on{background:#c9a227;color:#1d2b1d;border-color:#c9a227;font-weight:bold;}
   #cvwrap{display:flex;justify-content:center;}
-  #cv{width:min(calc(100vw - 200px),600px);height:auto;image-rendering:pixelated;background:#000;touch-action:none;border:2px solid #3a5a3a;border-radius:6px;}
+  #cv{width:min(calc(100vw - 396px),600px);height:auto;image-rendering:pixelated;background:#000;touch-action:none;border:2px solid #3a5a3a;border-radius:6px;}
   textarea{width:min(94%,600px);height:100px;margin:6px 0 10px;background:#101a10;color:#cfe8cf;border:1px solid #3a5a3a;border-radius:6px;font-size:11px;}
 </style>
 </head>
