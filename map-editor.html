@@ -241,9 +241,9 @@ function spacer(parent){
 }
 function buildPalette(){
   const pb = document.getElementById('palBase');
-  thumbBtn(pc,'水', g=>g.drawImage(IMG.water,0,0), ()=> tool='base-W');
-  thumbBtn(pc,'平地', g=>g.drawImage(IMG.plane,0,0), ()=> tool='base-P');
-  const bf = thumbBtn(pc,'森', g=>g.drawImage(IMG.grass,0,0), ()=> tool='base-F');
+  thumbBtn(pb,'水', g=>g.drawImage(IMG.water,0,0), ()=> tool='base-W');
+  thumbBtn(pb,'平地', g=>g.drawImage(IMG.plane,0,0), ()=> tool='base-P');
+  const bf = thumbBtn(pb,'森', g=>g.drawImage(IMG.grass,0,0), ()=> tool='base-F');
   selectTool(bf);
   const pp = document.getElementById('palPlane');
   const pa = subGrid(pp,'sub3');
